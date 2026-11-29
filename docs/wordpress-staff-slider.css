@@ -1,0 +1,14 @@
+/* Keep the Vice Elementor STAFF carousel inside its content column. */
+#post-4215 .elementor-widget-vice-elementor-post-modernslider .vice-elementor-owl-carousel,
+#post-4215 .elementor-widget-vice-elementor-post-modernslider .vice-modernslider-item {
+    max-width: 100%;
+}
+
+#post-4215 .elementor-widget-vice-elementor-post-modernslider .owl-stage-outer {
+    overflow: hidden;
+}
+
+/* The carousel arrows are outside the stage and must stay inside its edge. */
+#post-4215 .elementor-widget-vice-elementor-post-modernslider .owl-nav {
+    right: 0;
+}

@@ -28,6 +28,8 @@ The current Safari animation is therefore honest about its role: it is visual ac
 
 Replace the complete JavaScript or CSS record; do not mix fragments from different versions. Detailed steps are in [WordPress copy/paste deployment](docs/WORDPRESS-COPY-PASTE.md).
 
+The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress Additional CSS rule for page 4215. It keeps the Vice Elementor carousel and arrows inside the content column beside the ON AIR sidebar. Preserve other Additional CSS rules when restoring this block.
+
 ## Important behavior
 
 - All desktop paths use the existing player only.
