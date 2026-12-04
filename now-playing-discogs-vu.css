@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "CSS 1 za Svira sada + Discogs + logo lijevo + VU"
  * Copy/paste the complete file into the existing CSS record.
  *
- * Documentation version: 2026-10-02 — local real VU + Safari visual fallback v5.0
+ * Documentation version: 2026-12-04 — v5.4: lower player never dims, modern Play/Stop button
  * The visual layout remains unchanged: 18 LED segments, desktop only, hidden at 900 px and below.
  */
 
@@ -286,4 +286,73 @@ header:has(#qwLogo) .menu-icon {
   #rc-spectrum {
     display: none !important;
   }
+}
+
+/* === Donja traka playera: bez zatamnjenja, moderniji Play/Stop (v5.4) === */
+/* Tema Vice spušta traku na 30 % kad miš miruje (.qw-mouse-still). */
+.qw-is_desktop.qw-mouse-still .qw-footer-bar .row,
+.qw-footer-bar .row {
+  opacity: 1 !important;
+}
+
+#qwPlayerPlay {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50%;
+  border: 2px solid #d4af37;
+  background: rgba(212, 175, 55, 0.08);
+  box-shadow: 0 0 0 0 rgba(212, 175, 55, 0);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+#qwPlayerPlay > span {
+  display: none !important; /* stara ikona iz fonta teme */
+}
+#qwPlayerPlay::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 18px;
+  margin-left: 4px; /* optički centar trokuta */
+  background: #d4af37;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transition: background-color 0.2s ease;
+}
+#qwPlayerPlay:hover,
+#qwPlayerPlay:focus-visible {
+  background: rgba(212, 175, 55, 0.2);
+  transform: scale(1.06);
+  outline: none;
+}
+#qwPlayerPlay:active {
+  transform: scale(0.96);
+}
+
+/* Svira: puni zlatni krug, crni kvadrat (stop) i lagani puls */
+#qwPlayerPlay[data-state="play"] {
+  background: #d4af37;
+  animation: rc-play-pulse 2.4s ease-out infinite;
+}
+#qwPlayerPlay[data-state="play"]::before {
+  width: 14px;
+  height: 14px;
+  margin-left: 0;
+  border-radius: 2px;
+  background: #000;
+  clip-path: none;
+}
+#qwPlayerPlay[data-state="play"]:hover {
+  background: #e6c452;
+}
+@keyframes rc-play-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55); }
+  70%  { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #qwPlayerPlay[data-state="play"] { animation: none; }
 }

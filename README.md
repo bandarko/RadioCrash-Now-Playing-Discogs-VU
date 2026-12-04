@@ -32,6 +32,12 @@ The stylesheet hides the duplicate top-right Now Playing title and cover on all 
 
 The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress Additional CSS rule for page 4215. It keeps the Vice Elementor carousel and arrows inside the content column beside the ON AIR sidebar. Preserve other Additional CSS rules when restoring this block.
 
+## Lower player bar (v5.4, 4 December 2026)
+
+- The Vice theme dims the lower player row to 30 % when the mouse is still (`.qw-mouse-still .qw-footer-bar .row`). The CSS record keeps it at full opacity.
+- `#qwPlayerPlay` is drawn as a gold (`#d4af37`) circle with a play triangle; while playing (`data-state="play"`) it becomes a filled gold circle with a black stop square and a soft pulse (off with `prefers-reduced-motion`). The theme's font icon is hidden.
+- The last block of the JavaScript record (`RC PLAYER LABEL v5.4`) watches `data-state` and shows "Stisni stop za prekid slušanja" while playing; when stopped it restores the theme's text ("Klikni na strelicu za HD Stereo zvuk"). It only changes text and button accessibility attributes, never the stream.
+
 ## Important behavior
 
 - All desktop paths use the existing player only.

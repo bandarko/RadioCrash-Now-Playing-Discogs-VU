@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * Version: 2026-12-04 — v5.4: naslov donjeg playera prati Play/Stop. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
  * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
  *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
@@ -14,6 +14,8 @@
  * - Safari keeps only the Stop cleanup that releases the paused live stream.
  * - Desktop spectrum analyser (20 bands, 40 Hz-16 kHz) in the fixed header, on by
  *   default, on the VU's Web Audio graph; not in Safari, not at 900 px and below.
+ * - v5.4: the lower player title follows the theme's Play/Stop state
+ *   ("Stisni stop za prekid slušanja" while playing); text and accessibility only.
  */
 
 (function () {
@@ -1289,6 +1291,56 @@
       };
     }
   };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();
+
+/* === RC PLAYER LABEL v5.4 - 4.12.2026. ===
+ * Naslov donjeg playera prati stanje gumba teme (#qwPlayerPlay[data-state]):
+ * stop -> poruka teme ("Klikni na strelicu za HD Stereo zvuk"),
+ * play -> "Stisni stop za prekid slušanja".
+ * Ne dira stream ni SoundManager; samo tekst i pristupačnost gumba.
+ */
+(function () {
+  const PLAYING_TEXT = "Stisni stop za prekid slušanja";
+  let stoppedText = "";
+  let applying = false;
+
+  function apply() {
+    const btn = document.getElementById("qwPlayerPlay");
+    const title = document.getElementById("qwPlayerTitle");
+    if (!btn || !title || applying) return;
+    const target = title.querySelector("a") || title;
+    const current = (target.textContent || "").trim();
+    if (current && current !== PLAYING_TEXT) stoppedText = current;
+
+    const playing = btn.getAttribute("data-state") === "play";
+    const want = playing ? PLAYING_TEXT : (stoppedText || current);
+
+    applying = true;
+    if (want && target.textContent !== want) target.textContent = want;
+    btn.setAttribute("role", "button");
+    if (!btn.hasAttribute("tabindex")) btn.setAttribute("tabindex", "0");
+    btn.setAttribute("aria-label", playing ? "Stop" : "Slušaj Radio Crash");
+    btn.setAttribute("title", playing ? "Stop" : "Play");
+    applying = false;
+  }
+
+  function init() {
+    const btn = document.getElementById("qwPlayerPlay");
+    const title = document.getElementById("qwPlayerTitle");
+    if (!btn || !title) return;
+    apply();
+    new MutationObserver(apply).observe(btn, { attributes: true, attributeFilter: ["data-state"] });
+    new MutationObserver(apply).observe(title, { childList: true, subtree: true, characterData: true });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); btn.click(); }
+    });
+  }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init, { once: true });
