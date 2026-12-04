@@ -33,6 +33,13 @@
   const audio = document.getElementById("audio");
   const status = document.getElementById("status");
   const desktop = window.matchMedia("(min-width: 761px)");
+  // Same detection as the main player. Safari exposes silence to AnalyserNode
+  // for this cross-origin live stream, so it gets no spectrum at all and the
+  // audio plays without a Web Audio graph.
+  const userAgent = navigator.userAgent || "";
+  const isSafari = /Safari/i.test(userAgent) &&
+    /Apple Computer/i.test(navigator.vendor || "") &&
+    !/(Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS)/i.test(userAgent);
   const shown = new Float32Array(bandCount);
   const peaks = new Float32Array(bandCount);
   const heldUntil = new Float64Array(bandCount);
@@ -56,7 +63,12 @@
   let enabled = false;
   let connecting = false;
 
-  try { enabled = localStorage.getItem(preference) === "on"; } catch (_) {}
+  if (isSafari) {
+    document.getElementById("spectrum").hidden = true;
+    document.getElementById("intro").textContent = "Pokreni Radio Crash. Analizator spektra ne prikazuje se u Safariju.";
+  } else {
+    try { enabled = localStorage.getItem(preference) === "on"; } catch (_) {}
+  }
 
   frequencies.style.setProperty("--bands", bandCount);
   const labels = document.createDocumentFragment();
@@ -223,13 +235,13 @@
     playButton.setAttribute("aria-busy", "true");
     status.textContent = "Spajam se na Radio Crash…";
     try {
-      if (!audioContext) {
+      if (!audioContext && !isSafari) {
         audioContext = new AudioContext({ latencyHint: "playback" });
         source = audioContext.createMediaElementSource(audio);
         source.connect(audioContext.destination);
       }
       if (!audio.getAttribute("src")) audio.src = streamUrl;
-      await Promise.all([audioContext.resume(), audio.play()]);
+      await Promise.all([audioContext ? audioContext.resume() : null, audio.play()]);
     } catch (_) {
       audio.pause();
       status.textContent = "Preglednik nije mogao pokrenuti stream. Pokušaj u Chromeu.";

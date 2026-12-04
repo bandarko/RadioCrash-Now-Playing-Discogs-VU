@@ -33,6 +33,7 @@
     button:focus-visible { outline: 2px solid #e6ce91; outline-offset: 3px; }
     #status { min-height: 2em; }
     @media (prefers-reduced-motion: reduce) { .toggle, .player { transition: none; } }
+    .spectrum[hidden] + .header-symbol { margin-left: auto; }
     @media (max-width: 760px) { .spectrum { display: none !important; } .header-symbol { margin-left: auto; } }
   </style>
   <script src="spectrum-preview.js" defer></script>
@@ -56,7 +57,7 @@
   </header>
   <main>
     <h1>Proba analizatora spektra</h1>
-    <p>Pokreni Radio Crash pa uključi SPEKTAR gore desno. Stupci prikazuju frekvencije zvuka koji čuješ, od basa do visokih tonova.</p>
+    <p id="intro">Pokreni Radio Crash pa uključi SPEKTAR gore desno. Stupci prikazuju frekvencije zvuka koji čuješ, od basa do visokih tonova.</p>
     <button class="player" id="play" type="button">Pokreni Radio Crash</button>
     <p id="status" role="status">Radio je zaustavljen.</p>
     <audio id="audio" preload="none" crossorigin="anonymous"></audio>
