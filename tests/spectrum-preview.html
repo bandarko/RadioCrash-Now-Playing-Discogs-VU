@@ -12,9 +12,11 @@
     .masthead { height: 70px; padding: 0 18px; display: flex; align-items: center; gap: 20px; overflow: hidden; background: #050605; border-bottom: 1px solid #252922; }
     .wordmark { display: flex; align-items: center; gap: 15px; flex: none; font-weight: 500; letter-spacing: .22em; color: #f0eee3; }
     .wordmark svg { width: 23px; height: 22px; color: #bb9b60; }
-    .spectrum { margin-left: auto; width: min(460px, 100%); min-width: 0; height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) 63px; align-items: stretch; gap: 8px; padding: 4px; background: #0a0d0b; border: 1px solid #353d34; border-radius: 4px; }
-    .spectrum:has(canvas[hidden]) { display: flex; width: auto; height: 34px; padding: 0; border: 0; background: transparent; }
-    canvas { width: 100%; height: 50px; display: block; min-width: 0; }
+    .spectrum { margin-left: auto; width: min(650px, 100%); min-width: 0; height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) 63px; align-items: stretch; gap: 8px; padding: 4px; background: #0a0d0b; border: 1px solid #353d34; border-radius: 4px; }
+    .spectrum:has(.spectrum-display[hidden]) { display: flex; width: auto; height: 34px; padding: 0; border: 0; background: transparent; }
+    .spectrum-display { min-width: 0; display: grid; grid-template-rows: 36px 14px; container-type: inline-size; }
+    canvas { width: 100%; height: 36px; display: block; min-width: 0; }
+    .frequencies { display: grid; grid-template-columns: repeat(var(--bands), minmax(0, 1fr)); align-items: end; padding-bottom: 1px; color: #b6c4b8; font: 500 8px/1 system-ui, sans-serif; font-size: clamp(7px, 1.6cqw, 9.5px); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .toggle { min-width: 63px; padding: 0 4px; border: 1px solid #4f5849; border-radius: 3px; background: #141a15; color: #eceddf; cursor: pointer; font: 600 10px/1.1 system-ui, sans-serif; letter-spacing: .05em; }
     .toggle span { display: block; margin-top: 3px; color: #b7c0b2; letter-spacing: .1em; }
     .toggle[aria-pressed="true"] span { color: #51f08d; }
@@ -26,7 +28,7 @@
     .player { margin: 22px 0 12px; min-height: 40px; padding: 8px 14px; border: 1px solid #967944; border-radius: 3px; background: #211b11; color: #f9e9bd; cursor: pointer; font: inherit; }
     button:focus-visible { outline: 2px solid #e6ce91; outline-offset: 3px; }
     #status { min-height: 2em; }
-    @media (max-width: 620px) { .spectrum { display: none !important; } .header-symbol { margin-left: auto; } }
+    @media (max-width: 760px) { .spectrum { display: none !important; } .header-symbol { margin-left: auto; } }
   </style>
   <script src="spectrum-preview.js" defer></script>
 </head>
@@ -37,7 +39,10 @@
       RADIO CRASH
     </div>
     <div class="spectrum" id="spectrum">
-      <canvas id="bands" hidden aria-label="Spektar od 40 Hz do 16 kHz" role="img"></canvas>
+      <div class="spectrum-display" id="spectrum-display" hidden>
+        <canvas id="bands" aria-label="Spektar od 40 Hz do 16 kHz" role="img"></canvas>
+        <div class="frequencies" id="frequencies" aria-hidden="true"></div>
+      </div>
       <button class="toggle" type="button" id="toggle" aria-label="Analizator spektra" aria-pressed="false">SPEKTAR<span>OFF</span></button>
     </div>
     <span class="header-symbol" aria-hidden="true">

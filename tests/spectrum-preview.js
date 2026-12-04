@@ -10,11 +10,13 @@
   const bandEdge = index => minHz * Math.pow(maxHz / minHz, index / bandCount);
   const canvas = document.getElementById("bands");
   const canvasContext = canvas.getContext("2d");
+  const display = document.getElementById("spectrum-display");
+  const frequencies = document.getElementById("frequencies");
   const toggleButton = document.getElementById("toggle");
   const playButton = document.getElementById("play");
   const audio = document.getElementById("audio");
   const status = document.getElementById("status");
-  const desktop = window.matchMedia("(min-width: 621px)");
+  const desktop = window.matchMedia("(min-width: 761px)");
   const peaks = new Float32Array(bandCount);
   const heldUntil = new Float64Array(bandCount);
   const levels = new Uint8Array(bandCount);
@@ -28,6 +30,16 @@
   let connecting = false;
 
   try { enabled = localStorage.getItem(preference) === "on"; } catch (_) {}
+
+  frequencies.style.setProperty("--bands", bandCount);
+  for (let band = 0; band < bandCount; band += 1) {
+    const centre = Math.round(bandEdge(band + 0.5));
+    const label = document.createElement("span");
+    const decimalPlaces = centre < 10000 ? 1 : 0;
+    label.textContent = centre < 1000 ? String(centre) : `${Number((centre / 1000).toFixed(decimalPlaces))}k`;
+    label.title = `${centre} Hz`;
+    frequencies.appendChild(label);
+  }
 
   function draw() {
     const width = canvas.clientWidth;
@@ -45,7 +57,7 @@
     canvasContext.fillRect(0, 0, width, height);
 
     const stepX = width / bandCount;
-    const graphBottom = height - 12;
+    const graphBottom = height;
     const stepY = graphBottom / rows;
     for (let band = 0; band < bandCount; band += 1) {
       for (let row = 0; row < rows; row += 1) {
@@ -55,14 +67,6 @@
           : lit || peak ? (row >= 7 ? "#34d886" : "#20ad67") : "#14231b";
         canvasContext.fillRect(band * stepX + 1, graphBottom - (row + 1) * stepY + 1, stepX - 2, stepY - 1.3);
       }
-    }
-    canvasContext.fillStyle = "#a3b3a5";
-    canvasContext.font = "9px system-ui, sans-serif";
-    canvasContext.textBaseline = "alphabetic";
-    for (const [label, hz] of [["40",40],["100",100],["400",400],["1k",1000],["4k",4000],["16k",16000]]) {
-      const position = Math.log(hz / minHz) / Math.log(maxHz / minHz);
-      canvasContext.textAlign = hz === minHz ? "left" : hz === maxHz ? "right" : "center";
-      canvasContext.fillText(label, position * (width - 4) + 2, height - 1);
     }
   }
 
@@ -117,7 +121,7 @@
   function renderPreference() {
     toggleButton.setAttribute("aria-pressed", String(enabled));
     toggleButton.querySelector("span").textContent = enabled ? "ON" : "OFF";
-    canvas.hidden = !enabled;
+    display.hidden = !enabled;
     syncSpectrum();
   }
 
