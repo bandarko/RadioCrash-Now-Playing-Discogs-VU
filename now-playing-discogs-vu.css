@@ -396,7 +396,8 @@ body.admin-bar .ht-ctc {
 
 /* === VU u headeru lijevo od spektra, od 1440 px (v5.4) === */
 /* JS dodaje .rc-vu-in-header i premješta VU u #qwFixedHeader .vice-menu__contents;
-   kućište je isto kao kod spektra; LED-ice su iste veličine kao dolje. */
+   kućište je isto kao kod spektra; LED-ice su iste veličine kao dolje.
+   VU uvijek stoji na istom mjestu, i kad je spektar isključen. */
 #rc-vu-mini.rc-vu-in-header {
   position: absolute;
   top: 5px;
@@ -416,12 +417,4 @@ body.admin-bar .ht-ctc {
   border: 1px solid #2c342c;
   border-radius: 4px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
-}
-/* Spektar isključen: VU se primakne SPEKTAR gumbu (100 + 63 + 16 px). */
-.vice-menu__contents:has(#rc-spectrum.is-off) #rc-vu-mini.rc-vu-in-header {
-  right: 179px;
-}
-/* Nema spektra (greška spektra): VU zauzme njegovo mjesto. */
-.vice-menu__contents:not(:has(#rc-spectrum)) #rc-vu-mini.rc-vu-in-header {
-  right: 100px;
 }
