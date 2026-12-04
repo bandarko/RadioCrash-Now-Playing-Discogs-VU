@@ -356,3 +356,19 @@ header:has(#qwLogo) .menu-icon {
 @media (prefers-reduced-motion: reduce) {
   #qwPlayerPlay[data-state="play"] { animation: none; }
 }
+
+/* === Header desno: bez znaka dijeljenja teme, WhatsApp ispod admin trake (v5.4) === */
+/* Vice znak dijeljenja (i njegov panel) se ne koristi; mjesto drži WhatsApp ikona. */
+.vice-sharepage-top {
+  display: none !important;
+}
+/* Click to Chat postavlja top: 19px inline; prijavljenom korisniku admin traka
+   WordPressa (32 px, odnosno 46 px do 782 px) inače prekriva ikonu. */
+body.admin-bar .ht-ctc {
+  top: 51px !important;
+}
+@media screen and (max-width: 782px) {
+  body.admin-bar .ht-ctc {
+    top: 65px !important;
+  }
+}
