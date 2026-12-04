@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — v5.4: VU u headeru od 1440 px; naslov donjeg playera prati Play/Stop; link na DJ-a uživo otvara se u istoj kartici. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * Version: 2026-12-04 — v5.4: VU u headeru od 1360 px, spektar bez SPEKTAR gumba; naslov donjeg playera prati Play/Stop; link na DJ-a uživo otvara se u istoj kartici. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
  * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
  *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
@@ -14,7 +14,8 @@
  * - Safari keeps only the Stop cleanup that releases the paused live stream.
  * - Desktop spectrum analyser (20 bands, 40 Hz-16 kHz) in the fixed header, on by
  *   default, on the VU's Web Audio graph; not in Safari, not at 900 px and below.
- * - v5.4: at 1440 px and wider the VU sits in the header left of the spectrum;
+ * - v5.4: the SPEKTAR on/off button is removed; the spectrum is always on.
+ * - v5.4: at 1360 px and wider the VU sits in the header left of the spectrum;
  *   narrower desktops keep it at the bottom.
  * - v5.4: the lower player title follows the theme's Play/Stop state
  *   ("Stisni stop za prekid slušanja" while playing); text and accessibility only.
@@ -468,7 +469,7 @@
 
   // v5.4: na širokom ekranu VU stoji u headeru lijevo od spektra (isto kućište);
   // ispod te širine ostaje dolje kod playera. Premješta se isti element, mjerenje se ne mijenja.
-  const vuHeaderWide = window.matchMedia("(min-width: 1440px)");
+  const vuHeaderWide = window.matchMedia("(min-width: 1360px)");
 
   function placeVu() {
     const vu = document.getElementById("rc-vu-mini");
@@ -599,8 +600,6 @@
     root: null,
     canvas: null,
     context: null,
-    toggle: null,
-    toggleState: null,
     layer: document.createElement("canvas"),
     resizeObserver: null,
     source: null,
@@ -622,7 +621,8 @@
     measuredAt: 0
   };
 
-  try { spectrum.enabled = localStorage.getItem(SPECTRUM_PREF_KEY) !== "off"; } catch (_) {}
+  // v5.4: spektar je uvijek uključen (SPEKTAR gumb je uklonjen); staru postavku "off" brišemo.
+  try { localStorage.removeItem(SPECTRUM_PREF_KEY); } catch (_) {}
 
   function dimSpectrumColour(hex, amount) {
     const value = parseInt(hex.slice(1), 16);
@@ -647,8 +647,7 @@
       '<div class="rc-spectrum-display">' +
       '<canvas class="rc-spectrum-bands" role="img" aria-label="Spektar od 40 Hz do 16 kHz"></canvas>' +
       '<div class="rc-spectrum-labels" aria-hidden="true"></div>' +
-      "</div>" +
-      '<button type="button" class="rc-spectrum-toggle" aria-label="Analizator spektra" aria-pressed="false">SPEKTAR<span>OFF</span></button>';
+      "</div>";
 
     const labels = root.querySelector(".rc-spectrum-labels");
     for (let band = 0; band < SPECTRUM_BANDS; band++) {
@@ -665,9 +664,6 @@
     spectrum.root = root;
     spectrum.canvas = root.querySelector(".rc-spectrum-bands");
     spectrum.context = spectrum.canvas.getContext("2d", { alpha: false });
-    spectrum.toggle = root.querySelector(".rc-spectrum-toggle");
-    spectrum.toggleState = spectrum.toggle.querySelector("span");
-    spectrum.toggle.addEventListener("click", onSpectrumToggle);
     spectrum.layoutKey = "";
 
     if (window.ResizeObserver) {
@@ -685,17 +681,8 @@
   function renderSpectrumPreference() {
     if (!spectrum.root) return;
     spectrum.root.classList.toggle("is-off", !spectrum.enabled);
-    spectrum.toggle.setAttribute("aria-pressed", String(spectrum.enabled));
-    spectrum.toggleState.textContent = spectrum.enabled ? "ON" : "OFF";
     spectrum.dirty = true;
     drawSpectrum();
-  }
-
-  function onSpectrumToggle() {
-    spectrum.enabled = !spectrum.enabled;
-    try { localStorage.setItem(SPECTRUM_PREF_KEY, spectrum.enabled ? "on" : "off"); } catch (_) {}
-    if (!spectrum.enabled) disconnectSpectrum();
-    renderSpectrumPreference();
   }
 
   function connectSpectrum() {
