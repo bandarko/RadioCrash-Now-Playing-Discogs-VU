@@ -9,14 +9,12 @@ Last updated: 2 October 2026.
 | Browser | VU implementation |
 | --- | --- |
 | Chrome, Firefox, Brave | Real L/R levels from Web Audio attached to the existing SoundManager2 player |
-| Safari | Lightweight visual fallback, active only while the existing player is actually playing |
+| Safari | No VU (removed 4 December 2026); only the Stop stream cleanup remains |
 | Mobile / viewport at or below 900 px | VU is not initialized |
 
-The JavaScript version is `local real VU + Safari visual fallback v5.0`.
+The JavaScript version is `local real VU, no VU in Safari v5.1`.
 
-The Safari fallback is intentional. Safari plays the Radio Crash continuous cross-origin live stream but, in the tested configuration, its `MediaElementAudioSourceNode` exposes silence to `AnalyserNode`. A server-side real-level experiment was built and tested, but Safari's variable playback buffer meant that the server analyser and the listener's audible player did not share a reliable clock. The result could be real program levels yet still appear late or unrelated to the sound. That experiment was retired on 2 October 2026.
-
-The current Safari animation is therefore honest about its role: it is visual activity, not an audio measurement. It never calls the retired `/vu/*` endpoints, creates an `Audio` object or starts another stream. See [Safari VU rationale](docs/WHY-SAFARI-NEEDS-SERVER-VU.md).
+Safari has no VU by design. Safari plays the Radio Crash continuous cross-origin live stream but, in the tested configuration, its `MediaElementAudioSourceNode` exposes silence to `AnalyserNode`. A server-side real-level experiment was built and tested, but Safari's variable playback buffer meant that the server analyser and the listener's audible player did not share a reliable clock. The result could be real program levels yet still appear late or unrelated to the sound. That experiment was retired on 2 October 2026. From 2 October to 4 December 2026 Safari showed a simulated visual animation; the owner then removed it because a meter that does not follow the sound is misleading. Safari now shows no VU, never calls the retired `/vu/*` endpoints, creates no `Audio` object and starts no other stream. A VU left on the page by an older version of the record is removed. See [Safari VU rationale](docs/WHY-SAFARI-NEEDS-SERVER-VU.md).
 
 ## WordPress deployment map
 
@@ -36,7 +34,7 @@ The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress 
 
 - All desktop paths use the existing player only.
 - Chrome, Firefox and Brave analyse the player's decoded L/R samples locally.
-- Safari starts its visual fallback only after the real media element emits `playing` and clears it on Stop.
+- Safari shows no VU and does not attach Web Audio to the player.
 - On Safari, Stop unloads the paused infinite AAC connection so the next Play starts a fresh connection on the same SoundManager object. This avoids stale-buffer skipping, clicks and silence after repeated Stop/Start cycles.
 - The meter has 18 segments per channel and is hidden at 900 px and below.
 - The browser calls Discogs only through `/wp-json/rc/v1/discogs`.
@@ -51,9 +49,9 @@ Run the local harness:
 python3 tests/harness_server.py
 ```
 
-Open `http://127.0.0.1:8766/tests/hybrid-vu-harness.html?autorun=1` in Safari. A successful test reports `AUTO PASS — 5/5 Safari STOP/START cycles`, confirms that the animation advances, that Stop releases the stale stream exactly once, and that no server VU connection is opened.
+Open `http://127.0.0.1:8766/tests/hybrid-vu-harness.html?autorun=1` in Safari. A successful test reports `AUTO PASS — 5/5 Safari STOP/START cycles`, confirms that no VU element exists, that Stop releases the stale stream exactly once, and that no server VU connection is opened.
 
-Also test the production page manually in Safari and one Chromium browser. Confirm one audible stream, clean repeated Stop/Start behavior, zero LEDs while stopped, real L/R motion in Chromium and no `/vu/` network requests in Safari.
+Also test the production page manually in Safari and one Chromium browser. Confirm one audible stream, clean repeated Stop/Start behavior, zero LEDs while stopped, real L/R motion in Chromium, no VU in Safari and no `/vu/` network requests in Safari.
 
 ## Repository layout
 

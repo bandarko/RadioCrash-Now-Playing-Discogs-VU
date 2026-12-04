@@ -3,14 +3,14 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-10-02 — real local VU + Safari visual fallback v5.0
+ * Version: 2026-12-04 — real local VU, no VU in Safari v5.1
  * - Now Playing and Discogs use the existing WordPress proxy.
  * - The VU has 18 LED segments per channel.
  * - Chrome/Firefox/Brave analyse only the existing SoundManager2 player.
- * - Safari uses a clearly documented visual fallback while the player runs.
+ * - Safari shows no VU: it exposes no usable audio, so nothing is faked.
  * - No second Audio(), stream URL or play()/pause() call is created.
  * - The VU is not initialized at viewport widths of 900 px and below.
- * - The Safari fallback does not open another stream or claim audio accuracy.
+ * - Safari keeps only the Stop cleanup that releases the paused live stream.
  */
 
 (function () {
@@ -415,12 +415,12 @@
 })();
 
 
-/* === RC VU METER STEREO - LOCAL REAL + SAFARI VISUAL FALLBACK v5.0 - 2.10.2026. ===
+/* === RC VU METER STEREO - LOCAL REAL, NO VU IN SAFARI v5.1 - 4.12.2026. ===
  * Chrome/Firefox/Brave: Web Audio analyses the existing player.
- * Safari: a lightweight visual fallback runs only while the existing player is
- * playing. Safari does not expose usable PCM from this cross-origin live player,
- * and a separate server analyser cannot share Safari's actual playback clock.
- * Neither path creates another Audio object or starts a second audio stream.
+ * Safari: no VU is shown. Safari does not expose usable PCM from this
+ * cross-origin live player, and a simulated meter would not reflect the sound.
+ * Safari keeps only the Stop cleanup that releases the paused live stream.
+ * No path creates another Audio object or starts a second audio stream.
  */
 (function () {
   const RUNTIME_KEY = "RC_VU_HYBRID_RUNTIME";
@@ -451,7 +451,6 @@
 
   let active = false;
   let raf = null;
-  let fakeTimer = null;
   let syncTimer = null;
   let hookTimer = null;
   let safariReleaseToken = 0;
@@ -466,15 +465,9 @@
   let dataArrayR = null;
   let graphFailedFor = null;
 
-  let safariPlaybackReady = false;
-  let fakeTargetL = 0;
-  let fakeTargetR = 0;
-  let fakeNextTargetAt = 0;
-  let fakeFrames = 0;
   let lastL = 0;
   let lastR = 0;
   let lastLocalRenderAt = 0;
-  let lastFakeRenderAt = 0;
   const ledCache = { l: null, r: null };
   const renderedCount = { l: -1, r: -1 };
 
@@ -485,8 +478,6 @@
   const VU_SEGMENTS = 18;
   const LOCAL_ATTACK_SECONDS = 0.035;
   const LOCAL_RELEASE_SECONDS = 0.095;
-  const FAKE_ATTACK_PER_SECOND = 90;
-  const FAKE_DECAY_PER_SECOND = 42;
 
   function log(...args) {
     if (DEBUG) console.log("[RC VU]", ...args);
@@ -504,7 +495,7 @@
 
     const vu = document.createElement("div");
     vu.id = "rc-vu-mini";
-    vu.dataset.mode = IS_SAFARI ? "safari-fake-waiting" : "local-waiting";
+    vu.dataset.mode = "local-waiting";
     vu.innerHTML = `
       <div class="rc-vu-line">
         <span class="rc-vu-lbl">L</span>
@@ -569,41 +560,8 @@
     lastL = 0;
     lastR = 0;
     lastLocalRenderAt = 0;
-    lastFakeRenderAt = 0;
     setLevel("l", 0);
     setLevel("r", 0);
-  }
-
-  function chooseSafariFakeTarget(now) {
-    const shared = 4.5 + Math.random() * 6.5;
-    const accent = Math.random() > 0.86 ? 2 + Math.random() * 4 : 0;
-    fakeTargetL = Math.min(18, shared + accent + Math.random() * 1.8);
-    fakeTargetR = Math.min(18, shared + accent * 0.8 + Math.random() * 1.8 - 0.7);
-    fakeNextTargetAt = now + 35 + Math.random() * 70;
-  }
-
-  function moveToward(current, target, elapsedSeconds) {
-    const speed = target >= current ? FAKE_ATTACK_PER_SECOND : FAKE_DECAY_PER_SECOND;
-    const step = speed * Math.max(0, elapsedSeconds);
-    if (Math.abs(target - current) <= step) return target;
-    return current + Math.sign(target - current) * step;
-  }
-
-  function safariFakeFrame(now) {
-    if (!active || !IS_SAFARI) return;
-
-    const elapsedSeconds = lastFakeRenderAt
-      ? Math.min(MAX_DECAY_STEP_SECONDS, Math.max(0, (now - lastFakeRenderAt) / 1000))
-      : 1 / 60;
-    lastFakeRenderAt = now;
-
-    if (!fakeNextTargetAt || now >= fakeNextTargetAt) chooseSafariFakeTarget(now);
-    lastL = moveToward(lastL, fakeTargetL, elapsedSeconds);
-    lastR = moveToward(lastR, fakeTargetR, elapsedSeconds);
-    setLevel("l", lastL);
-    setLevel("r", lastR);
-    fakeFrames += 1;
-    setMode("safari-fake");
   }
 
   function getMainSound() {
@@ -631,12 +589,6 @@
   function isMainPlayerPlaying() {
     const sound = getMainSound();
     const audio = sound && sound._a;
-
-    // The Safari fallback may start only on the real HTMLMediaElement
-    // "playing" event, not when SoundManager merely receives a Play command.
-    if (IS_SAFARI) {
-      return !!audio && safariPlaybackReady && !audio.paused && !audio.ended;
-    }
 
     if (audio && !audio.paused && !audio.ended) return true;
     return !!sound && sound.playState === 1 && sound.paused !== true;
@@ -806,14 +758,6 @@
     }
 
     observedAudio = audio;
-    if (IS_SAFARI) {
-      safariPlaybackReady = !!(
-        !audio.paused &&
-        !audio.ended &&
-        Number(audio.readyState || 0) >= 3 &&
-        Number(audio.currentTime || 0) > 0
-      );
-    }
 
     if (typeof audio.addEventListener === "function") {
       audio.addEventListener("play", onMainAudioPlay);
@@ -826,22 +770,18 @@
   }
 
   function onMainAudioPlay() {
-    if (IS_SAFARI) safariPlaybackReady = false;
     syncVuWithMainPlayer();
   }
 
   function onMainAudioPlaying() {
-    if (IS_SAFARI) safariPlaybackReady = true;
     syncVuWithMainPlayer();
   }
 
   function onMainAudioPause() {
-    if (IS_SAFARI) safariPlaybackReady = false;
     syncVuWithMainPlayer();
   }
 
   function onMainAudioWaiting() {
-    if (IS_SAFARI) safariPlaybackReady = false;
     syncVuWithMainPlayer();
   }
 
@@ -906,46 +846,28 @@
 
     active = true;
     zeroLevels();
-
-    if (IS_SAFARI) {
-      fakeTargetL = 0;
-      fakeTargetR = 0;
-      fakeNextTargetAt = 0;
-      clearInterval(fakeTimer);
-      // A timer is more reliable than requestAnimationFrame for this visual
-      // fallback when Safari throttles or occludes the tab.
-      fakeTimer = setInterval(function () {
-        safariFakeFrame(performance.now());
-      }, 32);
-      safariFakeFrame(performance.now());
-    } else {
-      resumeAudioContext();
-      attachToExistingPlayer();
-      cancelAnimationFrame(raf);
-      frame();
-    }
+    resumeAudioContext();
+    attachToExistingPlayer();
+    cancelAnimationFrame(raf);
+    frame();
   }
 
   function stopVu() {
     active = false;
     cancelAnimationFrame(raf);
-    clearInterval(fakeTimer);
-    fakeTimer = null;
-    fakeTargetL = 0;
-    fakeTargetR = 0;
-    fakeNextTargetAt = 0;
     zeroLevels();
-    setMode(IS_SAFARI ? "safari-fake-waiting" : "local-waiting");
+    setMode("local-waiting");
   }
 
   function syncVuWithMainPlayer() {
+    if (IS_SAFARI) return;
     const audio = getMainAudio();
     observeMainAudio(audio);
 
     if (isMainPlayerPlaying()) {
       if (!active) {
         startVu();
-      } else if (!IS_SAFARI && (!analyserL || mainAudio !== audio)) {
+      } else if (!analyserL || mainAudio !== audio) {
         attachLocalAudio(audio);
       }
     } else if (active) {
@@ -976,8 +898,6 @@
         sound._a.load();
       }
       safariStreamReleases += 1;
-      safariPlaybackReady = false;
-      stopVu();
       log("Safari live stream released after Stop.");
     } catch (error) {
       warn("Safari live stream could not be released after Stop.", error);
@@ -1022,24 +942,22 @@
       });
     }
 
+    if (IS_SAFARI) return;
+
     // The theme creates or replaces the SoundManager audio element after the click.
     setTimeout(syncVuWithMainPlayer, 80);
     setTimeout(syncVuWithMainPlayer, 350);
   }
 
   function onVisibilityChange() {
-    if (document.visibilityState !== "visible") return;
-    if (!IS_SAFARI) {
-      resumeAudioContext();
-    }
+    if (document.visibilityState !== "visible" || IS_SAFARI) return;
+    resumeAudioContext();
     setTimeout(syncVuWithMainPlayer, 0);
   }
 
   function destroy() {
     active = false;
     cancelAnimationFrame(raf);
-    clearInterval(fakeTimer);
-    fakeTimer = null;
     clearInterval(syncTimer);
     clearInterval(hookTimer);
     safariReleaseToken += 1;
@@ -1059,9 +977,18 @@
   }
 
   function init() {
+    document.addEventListener("click", onDocumentClick, true);
+
+    if (IS_SAFARI) {
+      // No VU in Safari; remove one left by an earlier version of this record.
+      const oldVu = document.getElementById("rc-vu-mini");
+      if (oldVu) oldVu.remove();
+      return;
+    }
+
     createVu();
 
-    if (!IS_SAFARI && !installSoundManagerCorsHook()) {
+    if (!installSoundManagerCorsHook()) {
       hookTimer = setInterval(function () {
         if (installSoundManagerCorsHook()) {
           clearInterval(hookTimer);
@@ -1070,7 +997,6 @@
       }, 250);
     }
 
-    document.addEventListener("click", onDocumentClick, true);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     syncTimer = setInterval(syncVuWithMainPlayer, 500);
@@ -1079,17 +1005,15 @@
 
   window[RUNTIME_KEY] = {
     destroy,
-    mode: IS_SAFARI ? "safari-visual-fallback" : "local-browser",
+    mode: IS_SAFARI ? "safari-no-vu" : "local-browser",
     debugState: function () {
       return {
         active,
-        safariPlaybackReady,
         lastL,
         lastR,
         renderedL: renderedCount.l,
         renderedR: renderedCount.r,
-        safariStreamReleases,
-        fakeFrames
+        safariStreamReleases
       };
     }
   };

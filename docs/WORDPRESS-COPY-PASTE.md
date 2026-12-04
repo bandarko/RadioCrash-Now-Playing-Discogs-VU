@@ -14,10 +14,10 @@ WordPress path: **Custom CSS & JS → All Custom Code → `JS 1 za Svira sada + 
 The version banner must contain:
 
 ```text
-LOCAL REAL + SAFARI VISUAL FALLBACK v5.0
+LOCAL REAL, NO VU IN SAFARI v5.1
 ```
 
-The file includes Now Playing, Discogs proxy integration and the VU. Chrome, Firefox and Brave use the existing player's real Web Audio samples. Safari uses a visual fallback only while the existing player is playing. No branch creates a second `Audio` object. The Safari branch makes no request to the retired `/vu/` endpoints.
+The file includes Now Playing, Discogs proxy integration and the VU. Chrome, Firefox and Brave use the existing player's real Web Audio samples. Safari shows no VU and keeps only the Stop cleanup that releases the paused live stream. No branch creates a second `Audio` object. The Safari branch makes no request to the retired `/vu/` endpoints.
 
 ## CSS
 
@@ -34,11 +34,9 @@ The CSS hides the duplicate upper-right Now Playing title and cover, and contain
 
 ### Safari desktop
 
-1. Press Play and confirm the meter remains at zero until audio actually starts.
-2. Confirm visual movement begins during playback.
-3. Press Stop and confirm both channels return to zero.
-4. Repeat Stop/Play at least five times and confirm there is no skipping, digital clicking or silence.
-5. Confirm the Network panel contains no `/vu/` request and no second audio stream.
+1. Press Play and confirm audio starts and no VU is shown.
+2. Repeat Stop/Play at least five times and confirm there is no skipping, digital clicking or silence.
+3. Confirm the Network panel contains no `/vu/` request and no second audio stream.
 
 ### Chrome, Firefox and Brave desktop
 

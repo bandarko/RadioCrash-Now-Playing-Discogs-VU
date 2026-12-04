@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Radio Crash hybrid VU test</title>
+  <title>Radio Crash Safari no-VU test</title>
   <link rel="stylesheet" href="/candidate.css">
   <style>
     body { margin: 32px; background: #141414; color: #eee; font: 16px/1.5 system-ui, sans-serif; }
@@ -14,8 +14,8 @@
   </style>
 </head>
 <body>
-  <h1>Radio Crash — Safari fallback VU test</h1>
-  <p>Mock existing SoundManager player + visual fallback; no server VU connection.</p>
+  <h1>Radio Crash — Safari no-VU test</h1>
+  <p>Mock existing SoundManager player. Safari must show no VU, open no server VU connection and release the stream once per Stop.</p>
   <div id="QWplayerbar">
     <button id="qwPlayerPlay" data-state="stop" type="button">PLAY / STOP</button>
   </div>
@@ -163,33 +163,28 @@
           finishing = true;
           window.__rcHarnessOnLevel = null;
           const beforeStop = runtime && runtime.debugState ? runtime.debugState() : {};
-          const lit = document.querySelectorAll("#rc-vu-mini .rc-vu-led.on").length;
 
-          if (!beforeStop.active || !beforeStop.safariPlaybackReady) fail("VU is not active after playing");
-          if (window.__rcHarnessEvents.level !== levelsBefore) fail("Safari fallback opened the server feed");
-          if ((beforeStop.serverLevelEvents || 0) !== processedBefore) fail("Safari fallback processed server levels");
-          if ((beforeStop.fakeFrames || 0) <= (debugBefore.fakeFrames || 0)) fail("fake animation did not advance");
-          if ((beforeStop.historyLoads || 0) !== (debugBefore.historyLoads || 0)) fail("Safari fallback loaded server history");
-          if (document.getElementById("rc-vu-mini").dataset.mode !== "safari-fake") fail("Safari fallback mode was not active");
-          if (!lit) fail("LEDs did not illuminate");
+          if (!runtime || runtime.mode !== "safari-no-vu") fail("Safari runtime mode is not safari-no-vu");
+          if (document.getElementById("rc-vu-mini")) fail("a VU element exists in Safari");
+          if (beforeStop.active) fail("VU became active in Safari");
+          if (window.__rcHarnessEvents.level !== levelsBefore) fail("Safari opened the server feed");
+          if ((beforeStop.serverLevelEvents || 0) !== processedBefore) fail("Safari processed server levels");
+          if ((beforeStop.historyLoads || 0) !== (debugBefore.historyLoads || 0)) fail("Safari loaded server history");
 
           button.click();
 
           queueMicrotask(function () {
             const afterStop = runtime && runtime.debugState ? runtime.debugState() : {};
-            const litAfterStop = document.querySelectorAll("#rc-vu-mini .rc-vu-led.on").length;
             if (window.__rcHarnessUnloads !== result.cycle) fail("old stream was not released exactly once");
-            if (afterStop.active || afterStop.safariPlaybackReady) fail("VU remained active after Stop");
-            if (litAfterStop) fail("LEDs did not clear after Stop");
+            if (afterStop.active) fail("VU active after Stop");
+            if (document.getElementById("rc-vu-mini")) fail("a VU element exists after Stop");
 
             result.samples.push({
               cycle: result.cycle,
               unloads: window.__rcHarnessUnloads,
               sseOpens: window.__rcHarnessEvents.open,
               sseLevels: window.__rcHarnessEvents.level,
-              renderedL: beforeStop.renderedL,
-              renderedR: beforeStop.renderedR,
-              fakeFrames: beforeStop.fakeFrames
+              vuElement: !!document.getElementById("rc-vu-mini")
             });
 
             if (result.cycle < totalCycles) {
