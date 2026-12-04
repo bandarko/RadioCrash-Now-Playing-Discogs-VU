@@ -37,6 +37,7 @@ The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress 
 - The Vice theme dims the lower player row to 30 % when the mouse is still (`.qw-mouse-still .qw-footer-bar .row`). The CSS record keeps it at full opacity.
 - `#qwPlayerPlay` is drawn as a gold (`#d4af37`) circle with a play triangle; while playing (`data-state="play"`) it becomes a filled gold circle with a black stop square and a soft pulse (off with `prefers-reduced-motion`). The theme's font icon is hidden.
 - The last block of the JavaScript record (`RC PLAYER LABEL v5.4`) watches `data-state` and shows "Stisni stop za prekid slušanja" while playing; when stopped it restores the theme's text ("Klikni na strelicu za HD Stereo zvuk"). It only changes text and button accessibility attributes, never the stream.
+- The header spectrum sits 100 px from the right edge (was 66 px), leaving about 40 px between it and the WhatsApp and share icons. Its width is unchanged.
 - The lower song link opens Radio Crash pages (for example the live DJ page) in the same tab, like the ON AIR photo; the theme then loads them with AJAX and the stream keeps playing. Discogs and YouTube links still open in a new tab.
 
 ## Important behavior

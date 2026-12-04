@@ -163,7 +163,7 @@ header:has(#qwLogo) .menu-icon {
 #rc-spectrum {
   position: absolute;
   top: 5px;
-  right: 66px;
+  right: 100px; /* v5.4: ~40 px zraka do WhatsApp/share ikona; širina ista */
   z-index: 5;
   box-sizing: border-box;
   width: min(650px, calc(100vw - 400px));
