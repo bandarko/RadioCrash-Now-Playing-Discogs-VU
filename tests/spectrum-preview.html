@@ -12,22 +12,27 @@
     .masthead { height: 70px; padding: 0 18px; display: flex; align-items: center; gap: 20px; overflow: hidden; background: #050605; border-bottom: 1px solid #252922; }
     .wordmark { display: flex; align-items: center; gap: 15px; flex: none; font-weight: 500; letter-spacing: .22em; color: #f0eee3; }
     .wordmark svg { width: 23px; height: 22px; color: #bb9b60; }
-    .spectrum { margin-left: auto; width: min(650px, 100%); min-width: 0; height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) 63px; align-items: stretch; gap: 8px; padding: 4px; background: #0a0d0b; border: 1px solid #353d34; border-radius: 4px; }
+    .spectrum { margin-left: auto; width: min(650px, 100%); min-width: 0; height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) 63px; align-items: stretch; gap: 8px; padding: 4px; background: #070b09; border: 1px solid #2c342c; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 0 0 1px #000; }
     .spectrum:has(.spectrum-display[hidden]) { display: flex; width: auto; height: 34px; padding: 0; border: 0; background: transparent; }
     .spectrum-display { min-width: 0; display: grid; grid-template-rows: 36px 14px; container-type: inline-size; }
-    canvas { width: 100%; height: 36px; display: block; min-width: 0; }
-    .frequencies { display: grid; grid-template-columns: repeat(var(--bands), minmax(0, 1fr)); align-items: end; padding-bottom: 1px; color: #b6c4b8; font: 500 8px/1 system-ui, sans-serif; font-size: clamp(7px, 1.6cqw, 9.5px); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .toggle { min-width: 63px; padding: 0 4px; border: 1px solid #4f5849; border-radius: 3px; background: #141a15; color: #eceddf; cursor: pointer; font: 600 10px/1.1 system-ui, sans-serif; letter-spacing: .05em; }
+    canvas { width: 100%; height: 36px; display: block; min-width: 0; image-rendering: pixelated; }
+    .frequencies { display: grid; grid-template-columns: repeat(var(--bands), minmax(0, 1fr)); align-items: end; padding-bottom: 1px; color: #93a597; letter-spacing: -.01em; font: 500 8px/1 system-ui, sans-serif; font-size: clamp(7px, 1.6cqw, 9.5px); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .toggle { min-width: 63px; padding: 0 4px; border: 1px solid #4f5849; border-radius: 3px; background: #121713; color: #eceddf; cursor: pointer; font: 600 10px/1.1 system-ui, sans-serif; letter-spacing: .05em; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+    .toggle:hover { border-color: #6c7964; background: #18201a; }
+    .toggle[aria-pressed="true"] { border-color: #2f7a4d; background: #0f1d15; box-shadow: inset 0 0 10px rgba(81,240,141,.08); }
     .toggle span { display: block; margin-top: 3px; color: #b7c0b2; letter-spacing: .1em; }
-    .toggle[aria-pressed="true"] span { color: #51f08d; }
+    .toggle[aria-pressed="true"] span { color: #51f08d; text-shadow: 0 0 6px rgba(81,240,141,.45); }
     .header-symbol { flex: none; width: 33px; height: 33px; display: grid; place-items: center; border: 1px solid #505c50; border-radius: 50%; color: #a9baa9; }
     .header-symbol svg { width: 17px; height: 17px; }
     main { max-width: 840px; margin: 68px auto 0; padding: 0 24px; }
     h1 { margin: 0 0 12px; font-size: clamp(2rem, 5vw, 3.75rem); font-weight: 400; letter-spacing: -.04em; }
     main p { max-width: 58ch; line-height: 1.65; color: #bcbdaf; }
-    .player { margin: 22px 0 12px; min-height: 40px; padding: 8px 14px; border: 1px solid #967944; border-radius: 3px; background: #211b11; color: #f9e9bd; cursor: pointer; font: inherit; }
+    .player { margin: 22px 0 12px; min-height: 40px; padding: 8px 14px; border: 1px solid #967944; border-radius: 3px; background: #211b11; color: #f9e9bd; cursor: pointer; font: inherit; transition: background-color .15s, border-color .15s; }
+    .player:hover { background: #2b2316; border-color: #b08e52; }
+    .player[aria-busy="true"] { cursor: progress; opacity: .75; }
     button:focus-visible { outline: 2px solid #e6ce91; outline-offset: 3px; }
     #status { min-height: 2em; }
+    @media (prefers-reduced-motion: reduce) { .toggle, .player { transition: none; } }
     @media (max-width: 760px) { .spectrum { display: none !important; } .header-symbol { margin-left: auto; } }
   </style>
   <script src="spectrum-preview.js" defer></script>
