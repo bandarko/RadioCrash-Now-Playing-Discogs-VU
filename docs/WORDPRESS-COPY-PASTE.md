@@ -14,7 +14,7 @@ WordPress path: **Custom CSS & JS → All Custom Code → `JS 1 za Svira sada + 
 The version banner must contain:
 
 ```text
-LOCAL REAL, NO VU IN SAFARI v5.1
+LOCAL REAL, NO VU IN SAFARI v5.2
 ```
 
 The file includes Now Playing (`rc-np-onair-v2`, which reads the cover and Discogs link from the ON AIR plugin at `/wp-json/rc-onair/v1/state`) and the VU. Chrome, Firefox and Brave use the existing player's real Web Audio samples. Safari shows no VU and keeps only the Stop cleanup that releases the paused live stream. No branch creates a second `Audio` object. The Safari branch makes no request to the retired `/vu/` endpoints.

@@ -3,9 +3,9 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — real local VU, no VU in Safari v5.1
- * - Now Playing (rc-np-onair-v2, 30.11.2026) reads the title from Shoutcast and
- *   the cover and Discogs link from the ON AIR plugin (/wp-json/rc-onair/v1/state).
+ * Version: 2026-12-04 — VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
+ *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
  * - Chrome/Firefox/Brave analyse only the existing SoundManager2 player.
  * - Safari shows no VU: it exposes no usable audio, so nothing is faked.
@@ -371,7 +371,7 @@
 })();
 
 
-/* === RC VU METER STEREO - LOCAL REAL, NO VU IN SAFARI v5.1 - 4.12.2026. ===
+/* === RC VU METER STEREO - LOCAL REAL, NO VU IN SAFARI v5.2 - 4.12.2026. ===
  * Chrome/Firefox/Brave: Web Audio analyses the existing player.
  * Safari: no VU is shown. Safari does not expose usable PCM from this
  * cross-origin live player, and a simulated meter would not reflect the sound.

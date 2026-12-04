@@ -12,7 +12,7 @@ Last updated: 2 October 2026.
 | Safari | No VU (removed 4 December 2026); only the Stop stream cleanup remains |
 | Mobile / viewport at or below 900 px | VU is not initialized |
 
-The JavaScript version is `local real VU, no VU in Safari v5.1`.
+The JavaScript version is `local real VU, no VU in Safari v5.2`.
 
 Safari has no VU by design. Safari plays the Radio Crash continuous cross-origin live stream but, in the tested configuration, its `MediaElementAudioSourceNode` exposes silence to `AnalyserNode`. A server-side real-level experiment was built and tested, but Safari's variable playback buffer meant that the server analyser and the listener's audible player did not share a reliable clock. The result could be real program levels yet still appear late or unrelated to the sound. That experiment was retired on 2 October 2026. From 2 October to 4 December 2026 Safari showed a simulated visual animation; the owner then removed it because a meter that does not follow the sound is misleading. Safari now shows no VU, never calls the retired `/vu/*` endpoints, creates no `Audio` object and starts no other stream. A VU left on the page by an older version of the record is removed. See [Safari VU rationale](docs/WHY-SAFARI-NEEDS-SERVER-VU.md).
 
@@ -26,7 +26,7 @@ Safari has no VU by design. Safari plays the Radio Crash continuous cross-origin
 
 Replace the complete JavaScript or CSS record; do not mix fragments from different versions. Detailed steps are in [WordPress copy/paste deployment](docs/WORDPRESS-COPY-PASTE.md).
 
-The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the repository JavaScript was synchronised with the production page: the Now Playing part is the production `rc-np-onair-v2` (30 November 2026) and the VU keeps the production attack and release times (0.02 s and 0.06 s). The ON AIR clock (`rc-onair`) is a separate WordPress JavaScript record that is not kept in this repository.
+The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the production JavaScript record (post 3763) was updated to v5.2, which removes the Safari VU and changes nothing else; `now-playing-discogs-vu.js` is byte-identical to that record (SHA-256 `3ceac5ef…6bbe7`). The Now Playing part is `rc-np-onair-v2` (30 November 2026) and the VU keeps the production attack and release times (0.02 s and 0.06 s). The CSS record was not changed. The ON AIR clock (`rc-onair`) is a separate WordPress JavaScript record that is not kept in this repository.
 
 The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress Additional CSS rule for page 4215. It keeps the Vice Elementor carousel and arrows inside the content column beside the ON AIR sidebar. Preserve other Additional CSS rules when restoring this block.
 

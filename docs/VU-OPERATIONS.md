@@ -1,7 +1,7 @@
 # Radio Crash VU operations guide
 
 Last updated: 4 December 2026.
-Active client: `local real VU, no VU in Safari v5.1`
+Active client: `local real VU, no VU in Safari v5.2`
 
 ## Production components
 
@@ -42,7 +42,7 @@ Check that `crossOrigin="anonymous"` is set before the stream URL, the stream su
 
 ### A VU appears in Safari
 
-The WordPress JavaScript record is older than v5.1. Replace the complete record; v5.1 also removes a VU left on the page by an older version.
+The WordPress JavaScript record is older than v5.2. Replace the complete record; v5.2 also removes a VU left on the page by an older version.
 
 ## Server removal verification
 
