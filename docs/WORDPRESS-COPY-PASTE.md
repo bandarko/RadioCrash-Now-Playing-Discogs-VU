@@ -17,6 +17,8 @@ The version banner must contain:
 LOCAL REAL, NO VU IN SAFARI v5.3
 ```
 
+and the file header must mention `v5.4` (4 December 2026). Before replacing, keep the current record; copies of the v5.3 records are in `docs/backups/`.
+
 The file includes Now Playing (`rc-np-onair-v2`, which reads the cover and Discogs link from the ON AIR plugin at `/wp-json/rc-onair/v1/state`) and the VU. Chrome, Firefox and Brave use the existing player's real Web Audio samples. Safari shows no VU and keeps only the Stop cleanup that releases the paused live stream. No branch creates a second `Audio` object. The Safari branch makes no request to the retired `/vu/` endpoints.
 
 ## CSS

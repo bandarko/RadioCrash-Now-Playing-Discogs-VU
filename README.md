@@ -4,7 +4,7 @@ Production WordPress frontend used by **Radio Crash**. It provides the current-s
 
 ## Current production design
 
-Last updated: 2 October 2026.
+Last updated: 4 December 2026.
 
 | Browser | VU implementation |
 | --- | --- |
@@ -12,7 +12,7 @@ Last updated: 2 October 2026.
 | Safari | No VU (removed 4 December 2026); only the Stop stream cleanup remains |
 | Mobile / viewport at or below 900 px | VU and spectrum are not initialized |
 
-The JavaScript version is `VU + spectrum v5.3` (local real VU, header spectrum analyser, no VU or spectrum in Safari).
+The JavaScript version is v5.4 (VU + spectrum v5.3 core: local real VU, header spectrum analyser, no VU or spectrum in Safari; v5.4 adds the header VU position, removes the SPEKTAR button and changes the lower player bar). The VU banner comment inside the file still reads `v5.3`; the v5.4 changes are listed in the file header.
 
 The desktop header shows a 20-band spectrum analyser (40 Hz-16 kHz), on by default, between the logo and the share icon. It is one extra `AnalyserNode` on the same Web Audio source the VU uses, so there is still one audio stream. It is always on; the SPEKTAR on/off button was removed in v5.4. It measures only while the player plays, is not created in Safari or at 900 px and below, and a spectrum error switches off only the spectrum, never the VU. Its styles are the last block of the CSS record.
 
@@ -28,7 +28,7 @@ Safari has no VU by design. Safari plays the Radio Crash continuous cross-origin
 
 Replace the complete JavaScript or CSS record; do not mix fragments from different versions. Detailed steps are in [WordPress copy/paste deployment](docs/WORDPRESS-COPY-PASTE.md).
 
-The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the production JavaScript record (post 3763) was updated to v5.2, which removed the Safari VU, and then to v5.3, which added the header spectrum. `now-playing-discogs-vu.js` is byte-identical to the JS record (SHA-256 `31d6af01…8f1478`) and `now-playing-discogs-vu.css` to the CSS record, post 3762 (SHA-256 `3e692bef…227fb8`). The Now Playing part is `rc-np-onair-v2` (30 November 2026) and the VU keeps the production attack and release times (0.02 s and 0.06 s). The CSS record only gained the spectrum block at its end. The ON AIR clock (`rc-onair`) is a separate WordPress JavaScript record that is not kept in this repository.
+The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the production JavaScript record (post 3763) was updated to v5.2, which removed the Safari VU, and then to v5.3, which added the header spectrum. On the evening of 4 December 2026 both records were replaced with v5.4. The repository files equal the installed records: the page output (which drops `/* */` comments) matched the comment-stripped files, JS SHA-256 of the file `07d9e82f…d22b36`, CSS `61a2f8f2…3d7e14`. The v5.3 records are kept in `docs/backups/`. The Now Playing part is `rc-np-onair-v2` (30 November 2026) and the VU keeps the production attack and release times (0.02 s and 0.06 s). The CSS record only gained the spectrum block at its end. The ON AIR clock (`rc-onair`) is a separate WordPress JavaScript record that is not kept in this repository.
 
 The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress Additional CSS rule for page 4215. It keeps the Vice Elementor carousel and arrows inside the content column beside the ON AIR sidebar. Preserve other Additional CSS rules when restoring this block.
 
