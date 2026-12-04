@@ -26,7 +26,7 @@ Safari has no VU by design. Safari plays the Radio Crash continuous cross-origin
 
 Replace the complete JavaScript or CSS record; do not mix fragments from different versions. Detailed steps are in [WordPress copy/paste deployment](docs/WORDPRESS-COPY-PASTE.md).
 
-The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the public page served a newer Now Playing JavaScript that reads the ON AIR state, so compare the production JavaScript before any separate update.
+The stylesheet hides the duplicate top-right Now Playing title and cover on all screen sizes. The ON AIR card provides the cover and song information, and the lower-left player keeps its song text and Discogs link. The upper-right area is available for future content. Apply this layout change through the CSS record only. On 4 December 2026 the repository JavaScript was synchronised with the production page: the Now Playing part is the production `rc-np-onair-v2` (30 November 2026) and the VU keeps the production attack and release times (0.02 s and 0.06 s). The ON AIR clock (`rc-onair`) is a separate WordPress JavaScript record that is not kept in this repository.
 
 The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress Additional CSS rule for page 4215. It keeps the Vice Elementor carousel and arrows inside the content column beside the ON AIR sidebar. Preserve other Additional CSS rules when restoring this block.
 
@@ -37,7 +37,7 @@ The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress 
 - Safari shows no VU and does not attach Web Audio to the player.
 - On Safari, Stop unloads the paused infinite AAC connection so the next Play starts a fresh connection on the same SoundManager object. This avoids stale-buffer skipping, clicks and silence after repeated Stop/Start cycles.
 - The meter has 18 segments per channel and is hidden at 900 px and below.
-- The browser calls Discogs only through `/wp-json/rc/v1/discogs`.
+- Now Playing reads the title from Shoutcast and the cover and Discogs link from the ON AIR plugin at `/wp-json/rc-onair/v1/state`. The browser never calls the Discogs API directly. The JavaScript no longer calls `/wp-json/rc/v1/discogs`; check whether the ON AIR plugin still needs the `Discogs` snippet before removing it.
 
 ## Testing
 

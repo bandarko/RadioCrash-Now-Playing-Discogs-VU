@@ -4,7 +4,8 @@
  * Copy/paste the complete file into the existing JavaScript record.
  *
  * Version: 2026-12-04 — real local VU, no VU in Safari v5.1
- * - Now Playing and Discogs use the existing WordPress proxy.
+ * - Now Playing (rc-np-onair-v2, 30.11.2026) reads the title from Shoutcast and
+ *   the cover and Discogs link from the ON AIR plugin (/wp-json/rc-onair/v1/state).
  * - The VU has 18 LED segments per channel.
  * - Chrome/Firefox/Brave analyse only the existing SoundManager2 player.
  * - Safari shows no VU: it exposes no usable audio, so nothing is faked.
@@ -14,23 +15,23 @@
  */
 
 (function () {
-  // ===== RC Now Playing (proxy-only) =====
-  // Version: 2026-02-15 rc-np-proxy-v1
-  // Discogs is called only through the WordPress proxy (/wp-json/rc/v1/discogs).
-  // The browser must never call api.discogs.com directly.
+  // ===== RC Now Playing =====
+  // Version: 2026-11-30 rc-np-onair-v2
+  // Naslov čita sa Shoutcasta; cover i Discogs link uzima iz ON AIR dodatka.
 
   const STATS_URL = "https://live.radiocrash.net/stats?json=1&sid=1";
   const TEXT_URL  = "https://live.radiocrash.net/currentsong?sid=1";
   const POLL_MS   = 12000;
 
-  const DISCOGS_PROXY_URL = "/wp-json/rc/v1/discogs"; // ?artist=..&title=..&type=release
+  const ONAIR_STATE_URL = "/wp-json/rc-onair/v1/state"; // ON AIR dodatak, ?hint=<naslov sa streama>
 
   // Debug switch; keep false in production.
   const DEBUG = false;
 
   // ===== STATE =====
   let inflight = false;
-  let lastDisplay = "";
+  let lastDisplay = "";   // naslov sa streama (može biti džingl)
+  let lastShown = "";     // što se prikazuje: pjesma; za vrijeme džingla zadnja pjesma
   let lastLink = "";
   let lastCover = "";
 
@@ -50,20 +51,6 @@
   function youtubeSearchURL(artist, title) {
     const q = encodeURIComponent(`${artist || ""} ${title || ""}`.trim());
     return `https://www.youtube.com/results?search_query=${q}`;
-  }
-
-  function absolutizeDiscogsUrl(u) {
-    if (!u) return "";
-    try {
-      const apiMatch = String(u).match(/^https?:\/\/api\.discogs\.com\/(releases|masters|artists|labels)\/(\d+)/i);
-      if (apiMatch) {
-        const kind = apiMatch[1].toLowerCase();
-        const id = apiMatch[2];
-        const map = { releases: "release", masters: "master", artists: "artist", labels: "label" };
-        return `https://www.discogs.com/${map[kind]}/${id}`;
-      }
-      return new URL(String(u), "https://www.discogs.com").href;
-    } catch (_) { return ""; }
   }
 
   async function fetchWithTimeout(url, ms, opts) {
@@ -106,7 +93,9 @@
       .replace(/\s+/g, " ")
       .trim();
 
-    const parts = cleaned.split(/\s*[-–—]\s*/);
+    // Samo crtica s razmacima dijeli izvođača i naslov (kao ON AIR i aplikacije);
+    // crtica u imenu ostaje: "Sophie Ellis-Bextor", "Jay-Z", "a-ha".
+    const parts = cleaned.split(/\s+[-–—]\s+/);
     if (parts.length >= 2) {
       const artist = parts.shift().trim();
       let title = parts.join(" - ").trim();
@@ -127,105 +116,54 @@
     return { artist: "", title: "", display: cleaned };
   }
 
-  function normalizeArtist(artist) {
-    if (!artist) return "";
-    return artist.split(/[\/,;&]/)[0].trim();
-  }
-
-  function normalizeTitle(title) {
-    return String(title || "")
-      .replace(/_/g, " ")
-      .replace(/\?eta/ig, "beta")
-      .replace(/β/ig, "beta")
-      .replace(/''/g, '"')
-      .replace(/[“”]/g, '"')
-      .replace(/[‘’]/g, "'")
-      .replace(/\s*medley:\s*/i, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function titleVariants(title) {
-    const base = normalizeTitle(title);
-    const withParenPart = base.replace(/\bpart\s*(\d+)\b/i, "(Part $1)");
-    const withoutPart   = base.replace(/\bpart\s*\d+\b/i, "").replace(/\s+/g, " ").trim();
-    const colonized     = base.replace(/\bp\s*[\s\-]\s*machinery\b/i, "P:Machinery");
-    const dashed        = base.replace(/:/g, "-");
-    const spaced        = base.replace(/:/g, " ");
-    const noTrailingParens = base.replace(/\s*\(.*?\)\s*$/, "").trim();
-
-    return Array.from(new Set(
-      [base, withParenPart, withoutPart, colonized, dashed, spaced, noTrailingParens]
-        .map(s => s.replace(/\s+/g, " ").trim())
-        .filter(Boolean)
-    ));
-  }
-
-  function pickBestResult(raw, artist, title) {
-    if (!raw || !Array.isArray(raw.results)) return null;
-
-    const norm = s => String(s || "")
+  // Usporedba naslova kao u ON AIR dodatku: samo slova i brojke, a player
+  // može naslov skratiti ("Blue Monday" za "Blue Monday (Feat. ...)").
+  function titleKey(text) {
+    return String(text || "")
       .toLowerCase()
       .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-    const A = norm(artist);
-    const T = norm(title);
-    const tokens = T.split(/\s+/).filter(w => w && !/^(the|and|of|to|a|an|in|on|for|mix|version|edit)$/i.test(w));
-
-    // 1) Artist plus all title tokens.
-    let hit = raw.results.find(it => {
-      const tt = norm(it.title);
-      return tt.includes(A) && tokens.every(tok => tt.includes(tok));
-    });
-    if (hit) return hit;
-
-    // 2) Artist plus at least half of the title tokens.
-    hit = raw.results.find(it => {
-      const tt = norm(it.title);
-      const matchCount = tokens.filter(tok => tt.includes(tok)).length;
-      return tt.includes(A) && matchCount >= Math.max(1, Math.ceil(tokens.length / 2));
-    });
-    if (hit) return hit;
-
-    // 3) Fallback: highest community.have count (most common release).
-    let best = null, bestHave = -1;
-    for (const it of raw.results) {
-      const have = (it.community && typeof it.community.have === "number") ? it.community.have : 0;
-      if (have > bestHave) { bestHave = have; best = it; }
-    }
-    return best;
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^0-9a-z]+/g, "");
   }
 
-  async function discogsViaProxy(artist, title) {
-    if (!artist || !title) return { link: "", cover: "" };
+  function sameSong(a, b) {
+    a = titleKey(a);
+    b = titleKey(b);
+    if (!a || !b) return false;
+    return a.indexOf(b) === 0 || b.indexOf(a) === 0;
+  }
 
-    const a = normalizeArtist(artist);
-    const variants = titleVariants(title);
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
 
-    for (const v of variants) {
-      const url = `${DISCOGS_PROXY_URL}?artist=${encodeURIComponent(a)}&title=${encodeURIComponent(v)}&type=release&_=${Date.now()}`;
-      log("Discogs proxy call:", url);
-
+  // Cover i link iz ON AIR dodatka: za pjesmu cover (Discogs ili iTunes) i
+  // Discogs izdanje, za live emisiju fotografija i profil DJ-a. Server može
+  // stream pročitati koju sekundu kasnije, pa pokuša do četiri puta.
+  async function onAirInfo(raw, display) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (attempt) await wait(4000);
+      if (display !== lastDisplay) return null;
       try {
-        const r = await fetchWithTimeout(url, 4500, { headers: { Accept: "application/json" } });
+        const url = `${ONAIR_STATE_URL}?hint=${encodeURIComponent(raw)}&_=${Date.now()}`;
+        const r = await fetchWithTimeout(url, 5000, { headers: { Accept: "application/json" } });
         if (!r || !r.ok) continue;
-
-        const wrap = await r.json();
-        if (!wrap || !wrap.ok || !wrap.raw) continue;
-
-        const best = pickBestResult(wrap.raw, a, v);
-        if (best) {
-          const link = absolutizeDiscogsUrl(best.uri || best.resource_url || "");
-          const cover = best.cover_image || "";
-          return { link, cover };
+        const state = await r.json();
+        if (!state || !state.ok || !sameSong(state.raw, raw)) continue;
+        if (state.live) {
+          return { link: state.live.url || "", cover: state.live.photo || "", shown: "" };
         }
+        if (state.song) {
+          // Za džingl ON AIR daje zadnju pravu pjesmu; prikaži nju, a ne naziv džingla.
+          const shown = parseArtistTitle(`${state.song.artist} - ${state.song.title}`).display;
+          return { link: state.song.discogs_url || "", cover: state.song.cover || "", shown };
+        }
+        return null;
       } catch (e) {
-        warn("Proxy request failed:", e);
+        warn("ON AIR state request failed:", e);
       }
     }
-
-    return { link: "", cover: "" };
+    return null;
   }
 
   // ---------- UI ----------
@@ -280,6 +218,7 @@
       const img = document.createElement("img");
       img.className = "rcnp-cover";
       img.alt = "";
+      img.onerror = function () { img.remove(); };
       img.src = cover;
       top.appendChild(img);
     }
@@ -304,7 +243,8 @@
     top.title = `Sada slušate: ${display || ""}`;
   }
 
-  function setFooter(display, link) {
+  // `streamTitle` ide u atribut title: ON AIR dodatak po njemu prepoznaje promjenu na streamu.
+  function setFooter(display, link, streamTitle) {
     const el = ensureFooter();
 
     let label = el.querySelector(".np-label");
@@ -339,7 +279,7 @@
       span.textContent = display || "";
     }
 
-    el.title = `Sada slušate: ${display || ""}`;
+    el.title = `Sada slušate: ${streamTitle || display || ""}`;
   }
 
   // ---------- loop ----------
@@ -358,15 +298,24 @@
       const changed = (display !== lastDisplay);
       const hasBoth = !!artist && !!title;
 
+      const isLive = /\sLIVE\s*$/i.test(display);
+      const isJingle = !hasBoth && !isLive;
+
       if (changed) {
         log("Now playing changed:", display);
         lastDisplay = display;
-        lastLink = "";
-        lastCover = "";
-        setTop(display, "", "");
-        setFooter(display, "");
+        if (isJingle && lastShown) {
+          // Džingl: ostavi zadnju pjesmu i njezin cover, samo javi novi naslov streama.
+          setFooter(lastShown, lastLink, display);
+        } else {
+          lastShown = display;
+          lastLink = "";
+          lastCover = "";
+          setTop(display, "", "");
+          setFooter(display, "", display);
+        }
       } else {
-        setFooter(display, lastLink);
+        setFooter(lastShown || display, lastLink, display);
       }
 
       if (changed) {
@@ -374,22 +323,29 @@
         idle(async () => {
           let link = "", cover = "";
 
-          if (hasBoth) {
-            ({ link, cover } = await discogsViaProxy(artist, title));
+          const info = await onAirInfo(np, display);
+          if (info) {
+            link = info.link;
+            cover = info.cover;
           }
 
           if (!link) {
-            link = youtubeSearchURL(artist, title || "");
-            cover = "";
+            const shownParts = parseArtistTitle(info && info.shown ? info.shown : display);
+            link = shownParts.artist ? youtubeSearchURL(shownParts.artist, shownParts.title) : youtubeSearchURL(display, "");
           }
 
           if (display !== lastDisplay) return;
 
+          lastShown = (isJingle && info && info.shown) ? info.shown : (isJingle && lastShown ? lastShown : display);
+          if (isJingle && !(info && info.shown) && lastShown !== display) {
+            // Bez podataka iz ON AIR dodatka zadrži zadnju pjesmu kakva je bila.
+            return;
+          }
           lastLink = link;
           lastCover = cover;
 
-          setTop(lastDisplay, lastLink, lastCover);
-          setFooter(lastDisplay, lastLink);
+          setTop(lastShown, lastLink, lastCover);
+          setFooter(lastShown, lastLink, display);
         }, { timeout: 1200 });
       }
     } finally {
@@ -398,7 +354,7 @@
   }
 
   onReady(() => {
-    log("Loaded rc-np-proxy-v1 ✅ (no direct Discogs calls)");
+    log("Loaded rc-np-onair-v2");
     ensureTopBadge();
     ensureFooter();
     setFooter("…", "");
@@ -476,8 +432,8 @@
   const LOCAL_YELLOW_MAX_LEDS = 14;
   const LOCAL_RED_KNEE_RMS = 0.72;
   const VU_SEGMENTS = 18;
-  const LOCAL_ATTACK_SECONDS = 0.035;
-  const LOCAL_RELEASE_SECONDS = 0.095;
+  const LOCAL_ATTACK_SECONDS = 0.02;
+  const LOCAL_RELEASE_SECONDS = 0.06;
 
   function log(...args) {
     if (DEBUG) console.log("[RC VU]", ...args);
