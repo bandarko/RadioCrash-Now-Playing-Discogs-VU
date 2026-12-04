@@ -39,6 +39,8 @@ The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress 
 - The last block of the JavaScript record (`RC PLAYER LABEL v5.4`) watches `data-state` and shows "Stisni stop za prekid slušanja" while playing; when stopped it restores the theme's text ("Klikni na strelicu za HD Stereo zvuk"). It only changes text and button accessibility attributes, never the stream.
 - The header spectrum sits 100 px from the right edge (was 66 px), leaving about 40 px between it and the WhatsApp and share icons. Its width is unchanged.
 - The theme's header share icon (`.vice-sharepage-top`) is hidden; the WhatsApp icon (Click to Chat, fixed `top: 19px`) keeps that place. For logged-in users it moves below the WordPress admin bar (51 px, or 65 px at 782 px and below).
+- The theme's vertical pagination uses 22 px numbers and 24 px arrows (theme default 35 px).
+- In the ON AIR plugin's UPRAVO ODSVIRANO list, artist and title wrap to at most two lines instead of being cut to one. The rule lives here, not in the ON AIR plugin.
 - The lower song link opens Radio Crash pages (for example the live DJ page) in the same tab, like the ON AIR photo; the theme then loads them with AJAX and the stream keeps playing. Discogs and YouTube links still open in a new tab.
 
 ## Important behavior

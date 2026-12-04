@@ -372,3 +372,24 @@ body.admin-bar .ht-ctc {
     top: 65px !important;
   }
 }
+
+/* === Okomita paginacija teme (STRANICA 1–7): manji brojevi i strelice (v5.4) === */
+.qw-pagination > li > a {
+  font-size: 22px !important;
+}
+.qw-pagination > li > a [class^="qticon-"],
+.qw-pagination > li > a [class*=" qticon-"] {
+  font-size: 24px !important;
+}
+
+/* === UPRAVO ODSVIRANO (ON AIR dodatak): izvođač i naslov do dva reda (v5.4) === */
+.rcoa-recent__artist,
+.rcoa-recent__title {
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2;
+}
