@@ -43,6 +43,8 @@ The [STAFF slider CSS](docs/wordpress-staff-slider.css) is a separate WordPress 
 
 ## Testing
 
+The desktop spectrum design trial is separate from the WordPress assets. From the repository root, run `python3 -m http.server 8792 --bind 127.0.0.1` and open `http://127.0.0.1:8792/tests/spectrum-preview.html` in Chrome. It measures the live Radio Crash stream through a single preview player. The browser remembers the user's spectrum toggle, and measurement stops on OFF, Pause, hidden tabs and narrow screens. The 60 px panel fits within the 70 px black sample header. Chrome confirmed live data and the toggle. Integration with the actual WordPress player and Safari support are separate verification steps.
+
 Run the local harness:
 
 ```bash
