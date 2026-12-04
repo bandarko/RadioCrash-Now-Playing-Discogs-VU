@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * Version: 2026-12-04 — VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
  * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
  *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
@@ -12,6 +12,8 @@
  * - No second Audio(), stream URL or play()/pause() call is created.
  * - The VU is not initialized at viewport widths of 900 px and below.
  * - Safari keeps only the Stop cleanup that releases the paused live stream.
+ * - Desktop spectrum analyser (20 bands, 40 Hz-16 kHz) in the fixed header, on by
+ *   default, on the VU's Web Audio graph; not in Safari, not at 900 px and below.
  */
 
 (function () {
@@ -371,7 +373,7 @@
 })();
 
 
-/* === RC VU METER STEREO - LOCAL REAL, NO VU IN SAFARI v5.2 - 4.12.2026. ===
+/* === RC VU METER STEREO + SPECTRUM - LOCAL REAL, NO VU IN SAFARI v5.3 - 4.12.2026. ===
  * Chrome/Firefox/Brave: Web Audio analyses the existing player.
  * Safari: no VU is shown. Safari does not expose usable PCM from this
  * cross-origin live player, and a simulated meter would not reflect the sound.
@@ -402,6 +404,8 @@
   if (window.matchMedia("(max-width: 900px)").matches) {
     const oldVu = document.getElementById("rc-vu-mini");
     if (oldVu) oldVu.remove();
+    const oldSpectrum = document.getElementById("rc-spectrum");
+    if (oldSpectrum) oldSpectrum.remove();
     return;
   }
 
@@ -420,6 +424,7 @@
   let dataArrayL = null;
   let dataArrayR = null;
   let graphFailedFor = null;
+  let currentGraph = null;
 
   let lastL = 0;
   let lastR = 0;
@@ -518,6 +523,296 @@
     lastLocalRenderAt = 0;
     setLevel("l", 0);
     setLevel("r", 0);
+  }
+
+  // ===== Spectrum analyser in the fixed header (desktop only, not Safari) =====
+  // One extra AnalyserNode on the same source node the VU already uses.
+  // No second stream, Audio object or MediaElementSource is created.
+  const SPECTRUM_PREF_KEY = "rc-spectrum-enabled";
+  const SPECTRUM_BANDS = 20;
+  const SPECTRUM_ROWS = 10;
+  const SPECTRUM_MIN_HZ = 40;
+  const SPECTRUM_MAX_HZ = 16000;
+  // Display range after a +2.5 dB/octave tilt around 1 kHz, so the treble
+  // stays visible next to the much louder bass.
+  const SPECTRUM_FLOOR_DB = -72;
+  const SPECTRUM_CEILING_DB = -30;
+  const SPECTRUM_TILT_DB_PER_OCTAVE = 2.5;
+  const SPECTRUM_RELEASE_ROWS_PER_SECOND = 14;
+  const SPECTRUM_PEAK_HOLD_MS = 650;
+  const SPECTRUM_PEAK_FALL_ROWS_PER_SECOND = 9;
+  const SPECTRUM_MIN_FRAME_MS = 15;
+  const SPECTRUM_BACKGROUND = "#070b09";
+  const SPECTRUM_COLOURS = ["#1f9f5c", "#22a962", "#25b369", "#29bd70", "#2ec778", "#3fd27f", "#8bdc4c", "#c9d846", "#f2b64a", "#f4524c"];
+  const spectrumDesktop = window.matchMedia("(min-width: 901px)");
+  const spectrumEdge = function (index) {
+    return SPECTRUM_MIN_HZ * Math.pow(SPECTRUM_MAX_HZ / SPECTRUM_MIN_HZ, index / SPECTRUM_BANDS);
+  };
+  const spectrumTilt = Float32Array.from({ length: SPECTRUM_BANDS }, function (_, band) {
+    return SPECTRUM_TILT_DB_PER_OCTAVE * Math.log2(spectrumEdge(band + 0.5) / 1000);
+  });
+  const spectrum = {
+    enabled: true,
+    root: null,
+    canvas: null,
+    context: null,
+    toggle: null,
+    toggleState: null,
+    layer: document.createElement("canvas"),
+    resizeObserver: null,
+    source: null,
+    analyser: null,
+    bins: null,
+    binFrom: new Uint16Array(SPECTRUM_BANDS),
+    binTo: new Uint16Array(SPECTRUM_BANDS),
+    shown: new Float32Array(SPECTRUM_BANDS),
+    peaks: new Float32Array(SPECTRUM_BANDS),
+    heldUntil: new Float64Array(SPECTRUM_BANDS),
+    litRows: new Uint8Array(SPECTRUM_BANDS),
+    peakRows: new Int8Array(SPECTRUM_BANDS).fill(-1),
+    columnLeft: new Int16Array(SPECTRUM_BANDS),
+    columnWidth: new Int16Array(SPECTRUM_BANDS),
+    rowTop: new Int16Array(SPECTRUM_ROWS),
+    rowHeight: new Int16Array(SPECTRUM_ROWS),
+    layoutKey: "",
+    dirty: true,
+    measuredAt: 0
+  };
+
+  try { spectrum.enabled = localStorage.getItem(SPECTRUM_PREF_KEY) !== "off"; } catch (_) {}
+
+  function dimSpectrumColour(hex, amount) {
+    const value = parseInt(hex.slice(1), 16);
+    const base = parseInt(SPECTRUM_BACKGROUND.slice(1), 16);
+    const channel = function (shift) {
+      return Math.round(((base >> shift) & 255) * (1 - amount) + ((value >> shift) & 255) * amount);
+    };
+    return "rgb(" + channel(16) + "," + channel(8) + "," + channel(0) + ")";
+  }
+
+  function createSpectrum() {
+    if (spectrum.root && document.body.contains(spectrum.root)) return true;
+    const old = document.getElementById("rc-spectrum");
+    if (old) old.remove();
+
+    const host = document.querySelector("#qwFixedHeader .vice-menu__contents");
+    if (!host) return false;
+
+    const root = document.createElement("div");
+    root.id = "rc-spectrum";
+    root.innerHTML =
+      '<div class="rc-spectrum-display">' +
+      '<canvas class="rc-spectrum-bands" role="img" aria-label="Spektar od 40 Hz do 16 kHz"></canvas>' +
+      '<div class="rc-spectrum-labels" aria-hidden="true"></div>' +
+      "</div>" +
+      '<button type="button" class="rc-spectrum-toggle" aria-label="Analizator spektra" aria-pressed="false">SPEKTAR<span>OFF</span></button>';
+
+    const labels = root.querySelector(".rc-spectrum-labels");
+    for (let band = 0; band < SPECTRUM_BANDS; band++) {
+      const centre = Math.round(spectrumEdge(band + 0.5));
+      const label = document.createElement("span");
+      label.textContent = centre < 1000
+        ? String(centre)
+        : Number((centre / 1000).toFixed(centre < 10000 ? 1 : 0)) + "k";
+      label.title = centre + " Hz";
+      labels.appendChild(label);
+    }
+
+    host.appendChild(root);
+    spectrum.root = root;
+    spectrum.canvas = root.querySelector(".rc-spectrum-bands");
+    spectrum.context = spectrum.canvas.getContext("2d", { alpha: false });
+    spectrum.toggle = root.querySelector(".rc-spectrum-toggle");
+    spectrum.toggleState = spectrum.toggle.querySelector("span");
+    spectrum.toggle.addEventListener("click", onSpectrumToggle);
+    spectrum.layoutKey = "";
+
+    if (window.ResizeObserver) {
+      spectrum.resizeObserver = new ResizeObserver(function () {
+        spectrum.layoutKey = "";
+        drawSpectrum();
+      });
+      spectrum.resizeObserver.observe(spectrum.canvas);
+    }
+
+    renderSpectrumPreference();
+    return true;
+  }
+
+  function renderSpectrumPreference() {
+    if (!spectrum.root) return;
+    spectrum.root.classList.toggle("is-off", !spectrum.enabled);
+    spectrum.toggle.setAttribute("aria-pressed", String(spectrum.enabled));
+    spectrum.toggleState.textContent = spectrum.enabled ? "ON" : "OFF";
+    spectrum.dirty = true;
+    drawSpectrum();
+  }
+
+  function onSpectrumToggle() {
+    spectrum.enabled = !spectrum.enabled;
+    try { localStorage.setItem(SPECTRUM_PREF_KEY, spectrum.enabled ? "on" : "off"); } catch (_) {}
+    if (!spectrum.enabled) disconnectSpectrum();
+    renderSpectrumPreference();
+  }
+
+  function connectSpectrum() {
+    if (spectrum.analyser) return true;
+    if (!currentGraph || !currentGraph.source || !currentGraph.audioCtx) return false;
+
+    try {
+      const analyser = currentGraph.audioCtx.createAnalyser();
+      analyser.fftSize = 4096;
+      // Light smoothing only; the release and peak handling below do the rest.
+      analyser.smoothingTimeConstant = 0.55;
+      currentGraph.source.connect(analyser);
+
+      const bins = new Float32Array(analyser.frequencyBinCount);
+      const binWidth = currentGraph.audioCtx.sampleRate / analyser.fftSize;
+      for (let band = 0; band < SPECTRUM_BANDS; band++) {
+        spectrum.binFrom[band] = Math.max(1, Math.ceil(spectrumEdge(band) / binWidth));
+        spectrum.binTo[band] = Math.min(
+          bins.length,
+          Math.max(spectrum.binFrom[band] + 1, Math.ceil(spectrumEdge(band + 1) / binWidth))
+        );
+      }
+
+      spectrum.source = currentGraph.source;
+      spectrum.analyser = analyser;
+      spectrum.bins = bins;
+      spectrum.measuredAt = 0;
+      return true;
+    } catch (error) {
+      warn("The spectrum analyser could not attach; the VU is unaffected.", error);
+      return false;
+    }
+  }
+
+  function disconnectSpectrum() {
+    if (spectrum.analyser && spectrum.source) {
+      try { spectrum.source.disconnect(spectrum.analyser); } catch (_) {}
+    }
+    spectrum.source = null;
+    spectrum.analyser = null;
+    spectrum.bins = null;
+    spectrum.measuredAt = 0;
+    spectrum.shown.fill(0);
+    spectrum.peaks.fill(0);
+    spectrum.heldUntil.fill(0);
+    spectrum.litRows.fill(0);
+    spectrum.peakRows.fill(-1);
+    spectrum.dirty = true;
+    drawSpectrum();
+  }
+
+  // Snap segments to whole device pixels once per size change and cache the
+  // unlit grid, so each frame only paints the lit segments.
+  function layoutSpectrum() {
+    const canvas = spectrum.canvas;
+    if (!canvas) return false;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return false;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const key = width + "x" + height + "@" + scale;
+    if (key === spectrum.layoutKey) return true;
+    spectrum.layoutKey = key;
+
+    const pixelsWide = Math.round(width * scale);
+    const pixelsHigh = Math.round(height * scale);
+    canvas.width = spectrum.layer.width = pixelsWide;
+    canvas.height = spectrum.layer.height = pixelsHigh;
+    const gapX = Math.max(1, Math.round(2 * scale));
+    const gapY = Math.max(1, Math.round(scale));
+
+    for (let band = 0; band < SPECTRUM_BANDS; band++) {
+      const left = Math.round(band * pixelsWide / SPECTRUM_BANDS);
+      const right = Math.round((band + 1) * pixelsWide / SPECTRUM_BANDS);
+      spectrum.columnLeft[band] = left + Math.floor(gapX / 2);
+      spectrum.columnWidth[band] = Math.max(1, right - left - gapX);
+    }
+    for (let row = 0; row < SPECTRUM_ROWS; row++) {
+      const bottom = Math.round(pixelsHigh - row * pixelsHigh / SPECTRUM_ROWS);
+      const top = Math.round(pixelsHigh - (row + 1) * pixelsHigh / SPECTRUM_ROWS);
+      spectrum.rowTop[row] = top + gapY;
+      spectrum.rowHeight[row] = Math.max(1, bottom - top - gapY);
+    }
+
+    const layer = spectrum.layer.getContext("2d", { alpha: false });
+    layer.fillStyle = SPECTRUM_BACKGROUND;
+    layer.fillRect(0, 0, pixelsWide, pixelsHigh);
+    for (let row = 0; row < SPECTRUM_ROWS; row++) {
+      layer.fillStyle = dimSpectrumColour(SPECTRUM_COLOURS[row], row >= 8 ? 0.13 : 0.11);
+      for (let band = 0; band < SPECTRUM_BANDS; band++) {
+        layer.fillRect(spectrum.columnLeft[band], spectrum.rowTop[row], spectrum.columnWidth[band], spectrum.rowHeight[row]);
+      }
+    }
+    spectrum.dirty = true;
+    return true;
+  }
+
+  function drawSpectrum() {
+    if (!spectrum.enabled || !layoutSpectrum() || !spectrum.dirty) return;
+    spectrum.dirty = false;
+    const context = spectrum.context;
+    context.drawImage(spectrum.layer, 0, 0);
+    for (let row = 0; row < SPECTRUM_ROWS; row++) {
+      context.fillStyle = SPECTRUM_COLOURS[row];
+      for (let band = 0; band < SPECTRUM_BANDS; band++) {
+        if (row < spectrum.litRows[band] || row === spectrum.peakRows[band]) {
+          context.fillRect(spectrum.columnLeft[band], spectrum.rowTop[row], spectrum.columnWidth[band], spectrum.rowHeight[row]);
+        }
+      }
+    }
+  }
+
+  // Called from the VU frame loop, so it runs only while the player plays.
+  function spectrumFrame(now) {
+    if (!spectrum.enabled || !spectrum.root || !spectrumDesktop.matches) return;
+    if (!spectrum.analyser && !connectSpectrum()) return;
+    if (now - spectrum.measuredAt < SPECTRUM_MIN_FRAME_MS) return;
+
+    const elapsed = spectrum.measuredAt ? Math.min((now - spectrum.measuredAt) / 1000, 0.1) : 0.016;
+    spectrum.measuredAt = now;
+    const bins = spectrum.bins;
+    spectrum.analyser.getFloatFrequencyData(bins);
+
+    for (let band = 0; band < SPECTRUM_BANDS; band++) {
+      let db = -Infinity;
+      for (let bin = spectrum.binFrom[band]; bin < spectrum.binTo[band]; bin++) {
+        if (bins[bin] > db) db = bins[bin];
+      }
+      const target = Math.max(0, Math.min(1,
+        (db + spectrumTilt[band] - SPECTRUM_FLOOR_DB) / (SPECTRUM_CEILING_DB - SPECTRUM_FLOOR_DB)
+      )) * SPECTRUM_ROWS;
+      // Instant attack, steady release.
+      spectrum.shown[band] = target >= spectrum.shown[band]
+        ? target
+        : Math.max(target, spectrum.shown[band] - elapsed * SPECTRUM_RELEASE_ROWS_PER_SECOND);
+      if (spectrum.shown[band] >= spectrum.peaks[band]) {
+        spectrum.peaks[band] = spectrum.shown[band];
+        spectrum.heldUntil[band] = now + SPECTRUM_PEAK_HOLD_MS;
+      } else if (now > spectrum.heldUntil[band]) {
+        spectrum.peaks[band] = Math.max(spectrum.shown[band], spectrum.peaks[band] - elapsed * SPECTRUM_PEAK_FALL_ROWS_PER_SECOND);
+      }
+      const lit = Math.round(spectrum.shown[band]);
+      const peakRow = spectrum.peaks[band] >= 1 && Math.ceil(spectrum.peaks[band]) - 1 >= lit
+        ? Math.ceil(spectrum.peaks[band]) - 1
+        : -1;
+      if (lit !== spectrum.litRows[band] || peakRow !== spectrum.peakRows[band]) {
+        spectrum.litRows[band] = lit;
+        spectrum.peakRows[band] = peakRow;
+        spectrum.dirty = true;
+      }
+    }
+    drawSpectrum();
+  }
+
+  function destroySpectrum() {
+    disconnectSpectrum();
+    if (spectrum.resizeObserver) spectrum.resizeObserver.disconnect();
+    spectrum.resizeObserver = null;
+    if (spectrum.root) spectrum.root.remove();
+    spectrum.root = null;
   }
 
   function getMainSound() {
@@ -629,6 +924,8 @@
   }
 
   function useGraph(graph, audio) {
+    if (currentGraph !== graph) disconnectSpectrum();
+    currentGraph = graph;
     mainAudio = audio;
     audioCtx = graph.audioCtx;
     analyserL = graph.analyserL;
@@ -793,6 +1090,15 @@
 
     setLevel("l", lastL);
     setLevel("r", lastR);
+    try {
+      spectrumFrame(now);
+    } catch (error) {
+      // A spectrum failure must never stop the VU loop.
+      warn("The spectrum analyser stopped; the VU is unaffected.", error);
+      spectrum.enabled = false;
+      disconnectSpectrum();
+      renderSpectrumPreference();
+    }
     raf = requestAnimationFrame(frame);
   }
 
@@ -812,11 +1118,13 @@
     active = false;
     cancelAnimationFrame(raf);
     zeroLevels();
+    disconnectSpectrum();
     setMode("local-waiting");
   }
 
   function syncVuWithMainPlayer() {
     if (IS_SAFARI) return;
+    if (!spectrum.root) createSpectrum();
     const audio = getMainAudio();
     observeMainAudio(audio);
 
@@ -918,6 +1226,7 @@
     clearInterval(hookTimer);
     safariReleaseToken += 1;
     zeroLevels();
+    destroySpectrum();
 
     document.removeEventListener("click", onDocumentClick, true);
     document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -936,13 +1245,16 @@
     document.addEventListener("click", onDocumentClick, true);
 
     if (IS_SAFARI) {
-      // No VU in Safari; remove one left by an earlier version of this record.
+      // No VU or spectrum in Safari; remove any left by an earlier record.
       const oldVu = document.getElementById("rc-vu-mini");
       if (oldVu) oldVu.remove();
+      const oldSpectrum = document.getElementById("rc-spectrum");
+      if (oldSpectrum) oldSpectrum.remove();
       return;
     }
 
     createVu();
+    createSpectrum();
 
     if (!installSoundManagerCorsHook()) {
       hookTimer = setInterval(function () {
@@ -969,7 +1281,11 @@
         lastR,
         renderedL: renderedCount.l,
         renderedR: renderedCount.r,
-        safariStreamReleases
+        safariStreamReleases,
+        spectrumEnabled: spectrum.enabled,
+        spectrumMounted: !!spectrum.root,
+        spectrumMeasuring: !!spectrum.analyser,
+        spectrumActiveBands: spectrum.litRows.reduce(function (sum, rows) { return sum + (rows > 0 ? 1 : 0); }, 0)
       };
     }
   };

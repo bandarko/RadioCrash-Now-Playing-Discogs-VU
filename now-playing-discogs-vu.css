@@ -155,3 +155,135 @@ header:has(#qwLogo) .menu-icon {
     display: none !important;
   }
 }
+
+/* === RC SPECTRUM ANALYSER v5.3 - 4.12.2026. ===
+ * Desktop header spectrum, right of the logo and left of the share icon.
+ * Created by the JS record; not created in Safari or at 900 px and below.
+ */
+#rc-spectrum {
+  position: absolute;
+  top: 5px;
+  right: 66px;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(650px, calc(100vw - 400px));
+  height: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 63px;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px;
+  background: #070b09;
+  border: 1px solid #2c342c;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#rc-spectrum * {
+  box-sizing: border-box;
+}
+
+#rc-spectrum.is-off {
+  top: 18px;
+  width: auto;
+  height: 34px;
+  display: flex;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#rc-spectrum.is-off .rc-spectrum-display {
+  display: none;
+}
+
+#rc-spectrum .rc-spectrum-display {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 36px 14px;
+  container-type: inline-size;
+}
+
+#rc-spectrum .rc-spectrum-bands {
+  width: 100%;
+  height: 36px;
+  display: block;
+  min-width: 0;
+}
+
+#rc-spectrum .rc-spectrum-labels {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  align-items: end;
+  padding-bottom: 1px;
+  color: #93a597;
+  font: 500 8px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(7px, 1.6cqw, 9.5px);
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#rc-spectrum .rc-spectrum-toggle {
+  min-width: 63px;
+  height: auto;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid #4f5849;
+  border-radius: 3px;
+  background: #121713;
+  color: #eceddf;
+  box-shadow: none;
+  cursor: pointer;
+  font: 600 10px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+#rc-spectrum.is-off .rc-spectrum-toggle {
+  height: 34px;
+}
+
+#rc-spectrum .rc-spectrum-toggle:hover {
+  border-color: #6c7964;
+  background: #18201a;
+}
+
+#rc-spectrum .rc-spectrum-toggle[aria-pressed="true"] {
+  border-color: #2f7a4d;
+  background: #0f1d15;
+  box-shadow: inset 0 0 10px rgba(81, 240, 141, 0.08);
+}
+
+#rc-spectrum .rc-spectrum-toggle span {
+  display: block;
+  margin-top: 3px;
+  color: #b7c0b2;
+  letter-spacing: 0.1em;
+}
+
+#rc-spectrum .rc-spectrum-toggle[aria-pressed="true"] span {
+  color: #51f08d;
+  text-shadow: 0 0 6px rgba(81, 240, 141, 0.45);
+}
+
+#rc-spectrum .rc-spectrum-toggle:focus-visible {
+  outline: 2px solid #e6ce91;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rc-spectrum .rc-spectrum-toggle {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  #rc-spectrum {
+    display: none !important;
+  }
+}
