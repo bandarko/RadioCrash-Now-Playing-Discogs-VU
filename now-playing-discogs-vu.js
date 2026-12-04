@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — v5.4: naslov donjeg playera prati Play/Stop. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * Version: 2026-12-04 — v5.4: naslov donjeg playera prati Play/Stop; link na DJ-a uživo otvara se u istoj kartici. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
  * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
  *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
@@ -55,6 +55,22 @@
   function youtubeSearchURL(artist, title) {
     const q = encodeURIComponent(`${artist || ""} ${title || ""}`.trim());
     return `https://www.youtube.com/results?search_query=${q}`;
+  }
+
+  // Stranice Radio Crasha (npr. DJ uživo) otvaraju se u istoj kartici, kao klik
+  // na sliku u ON AIR bloku; Discogs i YouTube otvaraju se u novoj kartici.
+  // Bez target="_blank" tema Vice link učitava AJAX-om pa stream ne staje.
+  function setLinkTarget(a, link) {
+    const bare = function (h) { return String(h || "").replace(/^www\./i, "").toLowerCase(); };
+    let external = true;
+    try { external = bare(new URL(link, location.href).host) !== bare(location.host); } catch (e) {}
+    if (external) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    } else {
+      a.removeAttribute("target");
+      a.removeAttribute("rel");
+    }
   }
 
   async function fetchWithTimeout(url, ms, opts) {
@@ -233,8 +249,7 @@
       const a = document.createElement("a");
       a.id = "rcnp-top-link";
       a.href = link;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
+      setLinkTarget(a, link);
       a.appendChild(document.createTextNode(display || ""));
       top.appendChild(a);
     } else {
@@ -267,11 +282,10 @@
         if (span) { span.remove(); span = null; }
         a = document.createElement("a");
         a.id = "rcnp-footer-link";
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
         el.appendChild(a);
       }
       a.href = link;
+      setLinkTarget(a, link);
       a.textContent = display || "";
     } else {
       if (!span) {
