@@ -3,7 +3,7 @@
  * WordPress: Custom CSS & JS → "JS 1 za Svira sada + Discogs + VU"
  * Copy/paste the complete file into the existing JavaScript record.
  *
- * Version: 2026-12-04 — v5.4: naslov donjeg playera prati Play/Stop; link na DJ-a uživo otvara se u istoj kartici. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
+ * Version: 2026-12-04 — v5.4: VU u headeru od 1440 px; naslov donjeg playera prati Play/Stop; link na DJ-a uživo otvara se u istoj kartici. VU v5.3: spektar u headeru (desktop, ne Safari). VU v5.2: bez VU-a u Safariju. 2026-12-02: VU življi (brži uspon i pad); crtica u imenu izvođača ne dijeli naslov.
  * - Cover i Discogs link dolaze iz ON AIR dodatka (/wp-json/rc-onair/v1/state),
  *   isti kao u ON AIR bloku desno. Ovaj kod više sam ne pita Discogs.
  * - The VU has 18 LED segments per channel.
@@ -14,6 +14,8 @@
  * - Safari keeps only the Stop cleanup that releases the paused live stream.
  * - Desktop spectrum analyser (20 bands, 40 Hz-16 kHz) in the fixed header, on by
  *   default, on the VU's Web Audio graph; not in Safari, not at 900 px and below.
+ * - v5.4: at 1440 px and wider the VU sits in the header left of the spectrum;
+ *   narrower desktops keep it at the bottom.
  * - v5.4: the lower player title follows the theme's Play/Stop state
  *   ("Stisni stop za prekid slušanja" while playing); text and accessibility only.
  */
@@ -464,8 +466,32 @@
     console.warn("[RC VU]", ...args);
   }
 
+  // v5.4: na širokom ekranu VU stoji u headeru lijevo od spektra (isto kućište);
+  // ispod te širine ostaje dolje kod playera. Premješta se isti element, mjerenje se ne mijenja.
+  const vuHeaderWide = window.matchMedia("(min-width: 1440px)");
+
+  function placeVu() {
+    const vu = document.getElementById("rc-vu-mini");
+    if (!vu) return;
+    const host = document.querySelector("#qwFixedHeader .vice-menu__contents");
+    if (vuHeaderWide.matches && host) {
+      if (vu.parentElement !== host) host.insertBefore(vu, host.firstChild);
+      vu.classList.add("rc-vu-in-header");
+    } else {
+      if (vu.parentElement !== document.body) document.body.appendChild(vu);
+      vu.classList.remove("rc-vu-in-header");
+    }
+  }
+
+  if (vuHeaderWide.addEventListener) {
+    vuHeaderWide.addEventListener("change", placeVu);
+  } else if (vuHeaderWide.addListener) {
+    vuHeaderWide.addListener(placeVu);
+  }
+
   function createVu() {
     if (document.getElementById("rc-vu-mini")) {
+      placeVu();
       cacheVuLeds();
       return;
     }
@@ -496,6 +522,7 @@
       }
     });
 
+    placeVu();
     cacheVuLeds();
   }
 
