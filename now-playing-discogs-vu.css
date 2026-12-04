@@ -336,7 +336,7 @@ body.admin-bar .ht-ctc {
 #rc-vu-mini.rc-vu-in-header {
   position: absolute;
   top: 5px;
-  right: 695px; /* 100 px desno + 579 px spektar + 16 px razmak */
+  right: 719px; /* 100 px desno + 579 px spektar + 40 px razmak (kao spektar–WhatsApp) */
   left: auto;
   bottom: auto;
   z-index: 5;
