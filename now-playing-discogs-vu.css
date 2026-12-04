@@ -7,47 +7,9 @@
  * The visual layout remains unchanged: 18 LED segments, desktop only, hidden at 900 px and below.
  */
 
-/* === RC • Top-right "Sada svira" badge + cover === */
+/* Keep this corner available while the active script still creates the old badge. */
 #rcnp-top-badge {
-  position: fixed;
-  top: 10px;
-  right: 84px;
-  z-index: 99999;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(0,0,0,.35);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-  color: #fff;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 400;
-  font-size: 11px;
-  line-height: 15.4px;
-  text-transform: uppercase;
-  max-width: 42vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: auto;
-}
-
-/* Larger cover on desktop only. */
-#rcnp-top-badge .rcnp-cover {
-  width: 50px !important;
-  height: 50px !important;
-  object-fit: cover;
-  vertical-align: middle;
-  border-radius: 4px;
-  margin-right: 8px;
-  box-shadow: 0 0 4px rgba(0,0,0,.5);
-}
-
-/* Na mobitelu ne prikazujemo gornji badge */
-@media (max-width: 767px) {
-  #rcnp-top-badge { display: none !important; }
+  display: none !important;
 }
 
 /* === Footer "SADA SVIRA" – uvijek novi red === */
@@ -58,8 +20,7 @@
   line-height: 1.3;
 }
 
-/* === Link stilovi (gore i dolje) === */
-#rcnp-top-badge a,
+/* === Link stilovi donjeg playera === */
 #qwPlayerAuthor a {
   color: #fff !important;
   text-decoration: none !important;
@@ -67,15 +28,12 @@
   background-image: none !important;
   transition: color 0.2s ease-in-out;
 }
-#rcnp-top-badge a:hover,
 #qwPlayerAuthor a:hover {
   color: #d4af37 !important;
 }
-#rcnp-top-badge a:active,
 #qwPlayerAuthor a:active {
   color: #fff !important;
 }
-#rcnp-top-badge a::after,
 #qwPlayerAuthor a::after {
   content: none !important;
   display: none !important;

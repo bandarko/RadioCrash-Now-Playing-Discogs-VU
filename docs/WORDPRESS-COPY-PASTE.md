@@ -28,7 +28,7 @@ WordPress path: **Custom CSS & JS → All Custom Code → `CSS 1 za Svira sada +
 3. Paste the complete contents of `now-playing-discogs-vu.css`.
 4. Save/publish, purge relevant caches and hard-refresh the page.
 
-The CSS contains the Now Playing badge, desktop cover, logo placement and 18-segment stereo VU styling. It hides the VU at 900 px and below.
+The CSS hides the duplicate upper-right Now Playing title and cover, and contains the lower-left player link styling, logo placement and 18-segment stereo VU styling. It hides the VU at 900 px and below. For the upper-right layout change, update only this CSS record. Verify that the ON AIR card and lower-left song link are both still visible.
 
 ## Acceptance test
 
