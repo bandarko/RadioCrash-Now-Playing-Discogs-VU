@@ -2,8 +2,8 @@
 
 ## RadioCrash Now Playing Discogs VU
 
-- Glavni izvori su `now-playing-discogs-vu.js`, pripadni CSS i `discogs-proxy.php`. Održavaj jedan audio stream i sačuvaj razliku između mjerenja u podržanim preglednicima i vizualne animacije u Safariju.
-- `server-vu/` čuva arhiv umirovljenog rješenja. Trenutačna Safari animacija ne koristi `/vu/` niti otvara drugi audio izvor.
+- Glavni izvori su `now-playing-discogs-vu.js`, pripadni CSS i `discogs-proxy.php`. VU i spektar u podržanim preglednicima mjere signal iz postojećeg audio streama. Safari reproducira isti stream bez VU-a i spektra te zadržava otpuštanje pauzirane veze pri Stopu.
+- `server-vu/` čuva arhiv umirovljenog rješenja. Produkcijski player u Safariju ne poziva `/vu/`.
 - Pokreni `node --check now-playing-discogs-vu.js` i `php -l discogs-proxy.php`. Za izmjene playera pokreni `python3 tests/harness_server.py` i Safari test iz `README.md`; provjeri i jedan Chromium preglednik.
 
 ## Rad na izmjenama

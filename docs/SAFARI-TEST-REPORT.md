@@ -1,6 +1,6 @@
 # Safari VU investigation and final decision
 
-Last updated: 2 October 2026
+Production decision updated: 4 December 2026 (v5.4).
 
 ## Objective
 
@@ -30,16 +30,9 @@ Conclusion: server measurements could not be claimed as a synchronized listener-
 
 ## Final production decision
 
-The server VU was retired. Safari now uses a visual fallback that is gated by the real player's lifecycle. Chrome, Firefox and Brave retain the real local analyser.
+The server VU was retired on 2 October 2026. A simulated stereo VU followed Play and Stop in Safari until 4 December 2026. Version 5.2 removed it because its levels did not follow the audio.
 
-The Safari fallback:
-
-- starts only after `playing`;
-- clears on pause, end or Stop;
-- uses correlated but non-identical L/R movement;
-- uses elapsed-time attack/decay;
-- opens no server VU connection and no second audio stream;
-- retains the Safari Stop cleanup that unloads stale paused AAC data from the existing SoundManager object.
+Safari now plays without VU or spectrum and keeps the Stop cleanup that unloads the paused AAC connection on the existing SoundManager object. Chrome, Firefox and Brave retain the real local analyser and can show the header spectrum.
 
 The production server service, Nginx VU routes, port listener, application directory, staging files and VU backups were removed on 2 October 2026. Nginx and Icecast remained active; `ffmpeg` was retained as a shared package.
 
@@ -47,14 +40,10 @@ The production server service, Nginx VU routes, port listener, application direc
 
 The local harness performs five Safari Stop/Start cycles and checks:
 
-- the VU does not start before `playing`;
-- fake animation frames and LEDs advance while playing;
-- Stop clears the LEDs and state;
-- the existing paused stream is released exactly once per cycle;
-- no SSE/server VU connection or history request occurs.
+- the VU element is absent during playback and after Stop.
+- Stop releases the existing paused stream exactly once per cycle.
+- the player makes no requests to the retired server VU endpoints.
 
 Run `python3 tests/harness_server.py` and open `http://127.0.0.1:8766/tests/hybrid-vu-harness.html?autorun=1` in Safari.
 
-## Interpretation
-
-The Safari display is a visual fallback and must not be described as a measurement or as synchronized to audio. This is a deliberate accuracy decision: plausible visual motion is less misleading than real but temporally unrelated samples presented as the listener's current signal. If that trade-off is unacceptable later, hide the Safari VU until WebKit can analyse the production stream locally.
+For the production browser checks, including the absence of the spectrum in Safari, see the [operations guide](VU-OPERATIONS.md).

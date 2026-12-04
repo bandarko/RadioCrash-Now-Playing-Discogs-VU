@@ -1,24 +1,24 @@
 # Radio Crash VU operations guide
 
 Last updated: 4 December 2026.
-Active client: `VU + spectrum v5.3` (local real VU, header spectrum, no VU or spectrum in Safari)
+Active WordPress frontend: v5.4.
 
 ## Production components
 
 The active VU is frontend-only and lives in the two WordPress Custom CSS & JS records documented in [WORDPRESS-COPY-PASTE.md](WORDPRESS-COPY-PASTE.md).
 
-- Chrome, Firefox and Brave: real local analyser on the existing player.
-- Safari: no VU (the simulated animation was removed on 4 December 2026); the Stop stream cleanup remains.
-- Mobile and viewports at or below 900 px: no VU initialization.
+- Chrome, Firefox and Brave use the existing player for the stereo VU and 20-band header spectrum. The spectrum has no ON/OFF button. The VU sits to its left from 1360 px and by the lower player at smaller supported widths.
+- Safari plays without VU or spectrum and releases the paused stream on Stop.
+- At 900 px and below, neither display is initialized.
 - Server-side VU service: retired and removed.
 
 ## Routine browser check
 
 1. Open `radiocrash.net` in Safari and a Chromium browser.
 2. Press Play and wait for real audio playback.
-3. Confirm the Chromium meter shows independently changing real L/R levels.
-4. Confirm Safari shows no VU.
-5. Press Stop and confirm the Chromium meter clears.
+3. Confirm the Chromium meter shows independently changing L/R levels and the spectrum responds to playback. Check the VU position above and below 1360 px.
+4. Confirm Safari plays without either display.
+5. Press Stop and confirm the Chromium meter and spectrum clear.
 6. Repeat Stop/Play five times in Safari; listen for skipping, clicks or silence.
 7. In Safari's Network panel, confirm no `/vu/events`, `/vu/history` or `/vu/status` request exists and only the existing player audio request is active.
 
@@ -40,9 +40,9 @@ Keep the Safari-only `unload()` cleanup. The Vice theme pauses an infinite AAC c
 
 Check that `crossOrigin="anonymous"` is set before the stream URL, the stream supplies the required CORS response header, and the VU attaches to SoundManager's existing `currentSound._a`. Never fix this by creating a second player.
 
-### A VU appears in Safari
+### A VU or spectrum appears in Safari
 
-The WordPress JavaScript record is older than v5.2. Replace the complete record; v5.2 and later also remove a VU or spectrum left on the page by an older version.
+Check the served JavaScript for cached content or a duplicate record. The current v5.4 record removes old VU and spectrum elements in Safari.
 
 ## Server removal verification
 

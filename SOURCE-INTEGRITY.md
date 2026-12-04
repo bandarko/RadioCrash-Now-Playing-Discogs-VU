@@ -4,7 +4,7 @@ The JavaScript, CSS and PHP files in this repository represent the Radio Crash p
 
 Current authoritative sources:
 
-- `now-playing-discogs-vu.js`: WordPress Now Playing, Discogs client, local real VU and Safari visual fallback v5.0;
+- `now-playing-discogs-vu.js`: WordPress Now Playing, ON AIR state lookup and v5.4 local stereo VU and header spectrum. Safari retains playback and Stop cleanup without either display.
 - `now-playing-discogs-vu.css`: complete production frontend styling;
 - `discogs-proxy.php`: sanitized Code Snippets equivalent without a committed token;
 - `server-vu/`: retired numeric Safari VU experiment and final uninstall script; not deployed.

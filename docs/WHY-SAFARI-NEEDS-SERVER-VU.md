@@ -1,13 +1,12 @@
-# Why Safari uses a visual VU fallback
+# Why Safari plays without a VU or spectrum
 
-Last updated: 2 October 2026.
-Current implementation: `local real VU + Safari visual fallback v5.0`
+Production baseline: v5.4, 4 December 2026.
 
 ## Short answer
 
 Chrome, Firefox and Brave can expose decoded samples from the existing Radio Crash player to Web Audio. Their VU meter therefore measures the exact audio element the listener hears.
 
-In the tested Safari/WebKit configuration, the continuous cross-origin Icecast/Shoutcast stream plays normally but Web Audio returns silence. Safari cannot produce a real browser-local VU from that player. A server analyser can measure the real broadcast, but it cannot know Safari's changing playback-buffer position accurately enough to guarantee that the displayed sample is the sample currently heard. The stable production choice is a visual fallback in Safari.
+In the tested Safari/WebKit configuration, the continuous cross-origin Icecast/Shoutcast stream plays normally but Web Audio returns silence. Safari cannot measure that stream locally. A server analyser can measure the broadcast, but it cannot align the result with the listener's changing playback buffer. The site plays audio in Safari without either display.
 
 ## Real local path in Chrome, Firefox and Brave
 
@@ -49,15 +48,7 @@ The server path also added an FFmpeg process, a Python service, memory history, 
 
 ## Current Safari behavior
 
-Safari uses a lightweight correlated stereo animation:
-
-- it starts only after the existing media element emits `playing`;
-- it stops and clears immediately when playback stops or ends;
-- it has shared L/R movement with small channel differences and occasional peaks;
-- attack and decay use elapsed time, so display refresh rate does not determine the speed;
-- it creates no `Audio` object, makes no `/vu/` request and starts no second stream.
-
-This fallback is deliberately described as visual, not as a real measurement. It is preferable to presenting unsynchronized real server measurements as though they were the listener's current audio.
+From 2 October to 4 December 2026, Safari showed a simulated stereo VU keyed to playback. Version 5.2 removed it because the bars did not track the sound. The header spectrum introduced in v5.3 is also absent in Safari. The existing player releases the paused live connection on Stop and reopens it on the next Play. It makes no `/vu/` request.
 
 ## When Safari can return to a real VU
 

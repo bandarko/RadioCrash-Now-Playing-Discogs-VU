@@ -46,7 +46,8 @@ The browser calls `/wp-json/rc/v1/discogs`. The WordPress proxy reads `RC_DISCOG
 Security and operational documentation follows the current production baseline on the `main` branch:
 
 ```text
-client:            local real VU + Safari visual fallback v5.0
+client:            v5.4, local stereo VU and header spectrum
+Safari client:     playback and Stop cleanup, no VU or spectrum
 Safari server VU:  retired; no public /vu/ routes
 browser audio:     existing player only
 ```
